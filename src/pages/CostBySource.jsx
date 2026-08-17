@@ -25,11 +25,6 @@ const C = {
   purple: "#7c3aed",
 };
 
-const hexA = (hex, a) => {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
-};
-
 /* ================= SHARED STYLES ================= */
 const CARD =
   "bg-white border border-[#e4e8f0] rounded-[10px] shadow-[0_1px_2px_rgba(16,24,40,0.05),0_1px_3px_rgba(16,24,40,0.07)] px-2 py-1.5 min-w-0 min-h-0 flex flex-col";
@@ -42,7 +37,7 @@ const Svg = ({ s = 16, children }) => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={2}
+    strokeWidth={1.8}
     strokeLinecap="round"
     strokeLinejoin="round"
   >
@@ -51,12 +46,17 @@ const Svg = ({ s = 16, children }) => (
 );
 
 const ICONS = {
-  dollar: (s) => (
-    <Svg s={s}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v10" />
-      <path d="M14.8 9.2c-.6-.8-1.6-1.3-2.8-1.3-1.8 0-3.2 1-3.2 2.4 0 3 6 1.9 6 4.9 0 1.4-1.4 2.4-3.2 2.4-1.2 0-2.2-.5-2.8-1.3" />
-    </Svg>
+  rupee: (s) => (
+    <svg
+      width={s}
+      height={s}
+      viewBox="0 0 244.948 244.948"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M122.474,0C54.948,0,0.008,54.951,0.008,122.477s54.94,122.471,122.466,122.471S244.94,189.997,244.94,122.471S190,0,122.474,0z M122.474,222.213c-55.005,0-99.752-44.742-99.752-99.742c0-55.011,44.747-99.752,99.752-99.752s99.752,44.742,99.752,99.752C222.221,177.477,177.479,222.213,122.474,222.213z" />
+      <path d="M113.739,180.659c-6.092-0.228-11.438-0.881-16.023-1.958c-4.596-1.093-8.175-2.35-10.742-3.758l6.255-18.324c1.92,1.175,4.618,2.295,8.088,3.361c3.47,1.061,7.615,1.822,12.423,2.252v-32.547c-3.312-1.485-6.598-3.144-9.856-4.966c-3.258-1.817-6.168-3.998-8.735-6.57c-2.567-2.562-4.629-5.624-6.173-9.208c-1.545-3.584-2.322-7.821-2.322-12.744c0-9.192,2.431-16.323,7.294-21.403c4.857-5.069,11.46-8.354,19.793-9.85V50.344h16.671v13.951c4.699,0.31,8.817,0.946,12.341,1.909c3.525,0.946,6.783,2.067,9.774,3.329l-5.771,17.672c-1.817-0.848-4.112-1.702-6.891-2.562c-2.779-0.848-5.929-1.485-9.459-1.92v30.122c3.312,1.501,6.652,3.182,10.019,5.047c3.361,1.882,6.353,4.096,8.974,6.652c2.616,2.578,4.754,5.586,6.413,9.067c1.653,3.481,2.486,7.604,2.486,12.417c0,9.839-2.486,17.497-7.457,23.002c-4.966,5.504-11.776,9.045-20.429,10.644v14.914h-16.671L113.739,180.659L113.739,180.659z M107.484,94.341c0,3.225,1.251,5.918,3.764,8.055c2.513,2.148,5.64,4.15,9.382,5.978v-26.14c-5.026,0.228-8.48,1.458-10.34,3.72C108.42,88.205,107.484,91.006,107.484,94.341z M137.459,148.274c0-3.389-1.36-6.162-4.085-8.316c-2.725-2.159-6.01-4.145-9.861-5.945v28.218c4.705-0.538,8.202-2.012,10.503-4.438C136.311,155.361,137.459,152.19,137.459,148.274z" />
+    </svg>
   ),
   grid: (s) => (
     <Svg s={s}>
@@ -131,7 +131,7 @@ const ICONS = {
 /* ================= CENTRAL DATA ================= */
 const DATA = {
   kpis: [
-    { label: "Total Energy Cost (MTD)", value: "PKR 24.68 M", delta: "5.21%", icon: "dollar", color: C.purple },
+    { label: "Total Energy Cost (MTD)", value: "PKR 24.68 M", delta: "5.21%", icon: "rupee", color: C.blue },
     { label: "Grid Cost", value: "PKR 15.49 M", delta: "4.32%", icon: "grid", color: C.blue },
     { label: "Solar Cost", value: "PKR 6.32 M", delta: "12.4%", icon: "solar", color: C.orange },
     { label: "Generator Cost", value: "PKR 2.87 M", delta: "8.76%", icon: "gen", color: C.orange },
@@ -299,11 +299,8 @@ function useMeasure() {
 function KpiCard({ k }) {
   return (
     <div className={`${CARD} flex-row items-center gap-2 max-[1000px]:h-[86px]`}>
-      <div
-        className="w-10 h-10 rounded-full flex items-center justify-center flex-none"
-        style={{ background: hexA(k.color, 0.14), color: k.color }}
-      >
-        {ICONS[k.icon](22)}
+      <div className="flex-none" style={{ color: k.color }}>
+        {ICONS[k.icon](32)}
       </div>
       <div className="min-w-0">
         <div className="text-[12.5px] font-bold text-[#1e2a5e] whitespace-nowrap">{k.label}</div>
