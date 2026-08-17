@@ -13,7 +13,6 @@ import {
   Bar,
   LabelList,
 } from "recharts";
-import "./CostBySource.css";
 
 /* ================= COLORS ================= */
 const C = {
@@ -31,6 +30,10 @@ const hexA = (hex, a) => {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
 
+/* ================= SHARED STYLES ================= */
+const CARD =
+  "bg-white border border-[#e4e8f0] rounded-[10px] shadow-[0_1px_2px_rgba(16,24,40,0.05),0_1px_3px_rgba(16,24,40,0.07)] px-2 py-1.5 min-w-0 min-h-0 flex flex-col";
+
 /* ================= ICONS ================= */
 const Svg = ({ s = 16, children }) => (
   <svg
@@ -39,7 +42,7 @@ const Svg = ({ s = 16, children }) => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={2}
     strokeLinecap="round"
     strokeLinejoin="round"
   >
@@ -180,7 +183,7 @@ const DATA = {
     },
   },
   share: {
-    center: ["24.68 M", "PKR"],
+    center: ["PKR", "24.68 M"],
     slices: [
       { name: "Grid", pct: 62.7, val: "15.49 M", color: C.blue },
       { name: "Solar", pct: 25.6, val: "6.32 M", color: C.green },
@@ -295,18 +298,21 @@ function useMeasure() {
 /* ================= SMALL COMPONENTS ================= */
 function KpiCard({ k }) {
   return (
-    <div className="cbs-card cbs-kpi">
-      <div className="cbs-kicon" style={{ background: hexA(k.color, 0.12), color: k.color }}>
-        {ICONS[k.icon](18)}
+    <div className={`${CARD} flex-row items-center gap-2 max-[1000px]:h-[86px]`}>
+      <div
+        className="w-10 h-10 rounded-full flex items-center justify-center flex-none"
+        style={{ background: hexA(k.color, 0.14), color: k.color }}
+      >
+        {ICONS[k.icon](22)}
       </div>
-      <div className="cbs-kbody">
-        <div className="cbs-klabel">{k.label}</div>
-        <div className="cbs-kvalue">
+      <div className="min-w-0">
+        <div className="text-[12.5px] font-bold text-[#1e2a5e] whitespace-nowrap">{k.label}</div>
+        <div className="text-xl font-extrabold text-[#1e2a5e] tracking-tight whitespace-nowrap leading-tight">
           {k.value}
-          {k.unit && <small> {k.unit}</small>}
+          {k.unit && <small className="text-[11px] font-extrabold text-[#1e2a5e]"> {k.unit}</small>}
         </div>
-        <div className="cbs-kdelta">
-          <b>▼ {k.delta}</b> vs Last Month
+        <div className="text-[11px] text-[#8b94a3] whitespace-nowrap">
+          <b className="text-[#12a150] font-bold">▼ {k.delta}</b> vs Last Month
         </div>
       </div>
     </div>
@@ -344,12 +350,19 @@ function Donut({ slices, center }) {
   const [ref, size] = useMeasure();
   const s = Math.max(0, Math.floor(Math.min(size.width, size.height)));
   const three = center.length === 3;
+  // Donut center text is black: the main value is extra-bold, the rest semibold
   const cls = (i) =>
-    three ? (i === 1 ? "cbs-dc2" : i === 0 ? "cbs-dc1" : "cbs-dc3") : i === 0 ? "cbs-dc1" : "cbs-dc2";
+    three
+      ? i === 1
+        ? "text-black font-extrabold"
+        : "text-black font-semibold"
+      : i === 0
+        ? "text-black font-semibold"
+        : "text-black font-extrabold";
   return (
-    <div className="cbs-donut-box" ref={ref}>
+    <div className="flex-none h-full w-auto aspect-square max-w-[52%] min-w-0 flex items-center justify-center" ref={ref}>
       {s > 0 && (
-        <div className="cbs-donut-sq" style={{ width: s, height: s }}>
+        <div className="relative flex-none" style={{ width: s, height: s }}>
           <PieChart width={s} height={s}>
             <Pie
               data={slices}
@@ -368,9 +381,9 @@ function Donut({ slices, center }) {
             </Pie>
             <Tooltip content={<Tip />} />
           </PieChart>
-          <div className="cbs-donut-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
             {center.map((ln, i) => (
-              <span key={ln + i} className={cls(i)} style={{ fontSize: i === 1 ? s * 0.095 : s * 0.058 }}>
+              <span key={ln + i} className={`${cls(i)} leading-tight`} style={{ fontSize: i === 1 ? s * 0.095 : s * 0.058 }}>
                 {ln}
               </span>
             ))}
@@ -383,14 +396,14 @@ function Donut({ slices, center }) {
 
 function Legend({ slices }) {
   return (
-    <div className="cbs-legend">
+    <div className="flex flex-col justify-center gap-2.5 flex-1 min-w-0">
       {slices.map((s) => (
-        <div className="cbs-lrow" key={s.name}>
-          <span className="cbs-lsw" style={{ background: s.color }} />
-          <span className="cbs-lname">{s.name}</span>
-          <span className="cbs-lvals">
-            <div className="cbs-lpct">{s.pct}%</div>
-            <div className="cbs-lval">{s.val}</div>
+        <div className="flex items-start gap-1.5" key={s.name}>
+          <span className="w-[11px] h-[11px] rounded-[2.5px] flex-none mt-0.5" style={{ background: s.color }} />
+          <span className="text-xs font-semibold text-[#3c4763] flex-1 whitespace-nowrap">{s.name}</span>
+          <span className="text-right">
+            <div className="text-xs font-bold text-[#1e2a5e]">{s.pct}%</div>
+            <div className="text-[10px] text-[#8b94a3] mt-px">{s.val}</div>
           </span>
         </div>
       ))}
@@ -400,7 +413,7 @@ function Legend({ slices }) {
 
 function DonutWrap({ slices, center }) {
   return (
-    <div className="cbs-donutwrap">
+    <div className="flex items-center gap-3 flex-1 min-h-0 min-w-0">
       <Donut slices={slices} center={center} />
       <Legend slices={slices} />
     </div>
@@ -409,22 +422,37 @@ function DonutWrap({ slices, center }) {
 
 function Select({ value, options, onChange }) {
   return (
-    <select className="cbs-sel" value={value} onChange={(e) => onChange(e.target.value)}>
-      {options.map((o) => (
-        <option key={o} value={o}>
-          {o}
-        </option>
-      ))}
-    </select>
+    <div className="relative flex-none">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="appearance-none border border-[#dfe4ee] rounded-md bg-white pl-2 pr-5 py-1 font-sans text-[11px] font-semibold text-[#1e2a5e] cursor-pointer"
+      >
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+      <svg
+        className="w-2 h-1.5 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#667788]"
+        viewBox="0 0 8 6"
+        fill="none"
+      >
+        <path d="M1 1l3 3 3-3" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" />
+      </svg>
+    </div>
   );
 }
 
-function Card({ title, right, children }) {
+function Card({ title, right, children, className = "" }) {
   return (
-    <section className="cbs-card">
-      <div className="cbs-chead">
-        <div className="cbs-ctitle">{title}</div>
-        {right && <span className="cbs-cright">{right}</span>}
+    <section className={`${CARD} ${className}`}>
+      <div className="flex items-center justify-between gap-1.5 mb-1 flex-none">
+        <div className="text-[14px] font-bold text-[#1e2a5e] whitespace-nowrap overflow-hidden text-ellipsis">
+          {title}
+        </div>
+        {right && <span className="flex-none">{right}</span>}
       </div>
       {children}
     </section>
@@ -433,14 +461,17 @@ function Card({ title, right, children }) {
 
 function HLegend({ square }) {
   return (
-    <div className="cbs-hlegend">
+    <div className="flex justify-center items-center gap-3.5 mb-0.5 flex-none">
       {SOURCES.map((x) => (
-        <span className="cbs-hl" key={x.n}>
+        <span className="flex items-center gap-1.5 text-[10.5px] font-medium text-[#5b6b85] whitespace-nowrap" key={x.n}>
           {square ? (
-            <span className="cbs-hsq" style={{ background: x.c }} />
+            <span className="w-2.5 h-2.5 rounded-[2px] inline-block" style={{ background: x.c }} />
           ) : (
-            <span className="cbs-hline" style={{ background: x.c }}>
-              <i />
+            <span className="w-[18px] h-0.5 rounded-[1px] relative inline-block" style={{ background: x.c }}>
+              <i
+                className="absolute left-1/2 top-1/2 w-1.5 h-1.5 rounded-full -translate-x-1/2 -translate-y-1/2"
+                style={{ background: x.c }}
+              />
             </span>
           )}
           {x.n}
@@ -451,15 +482,19 @@ function HLegend({ square }) {
 }
 
 /* ================= TABLES ================= */
+const TH = "bg-[#f3f6fa] text-[#61708b] font-semibold px-1.5 py-1 text-[10px] border-b border-[#e4e8f0] whitespace-nowrap";
+const TD = "px-1.5 py-1 border-b border-[#edf1f7] whitespace-nowrap font-medium";
+const TOTAL_ROW = "[&>td]:bg-[#f3f6fa] [&>td]:font-bold";
+
 function BreakdownTable() {
   const t = DATA.breakdown;
   return (
-    <div className="cbs-tblwrap">
-      <table className="cbs-tbl">
+    <div className="flex-1 min-h-0 overflow-auto">
+      <table className="w-full border-collapse text-[11px] text-[#1e2a5e]">
         <thead>
           <tr>
             {t.cols.map((c, i) => (
-              <th key={c} className={i > 0 ? "r" : ""}>
+              <th key={c} className={`${TH} ${i > 0 ? "text-right" : "text-left"}`}>
                 {c}
               </th>
             ))}
@@ -468,21 +503,21 @@ function BreakdownTable() {
         <tbody>
           {t.rows.map((r) => (
             <tr key={r.cells[0]}>
-              <td>
-                <span className="cbs-dot" style={{ background: r.dot }} />
+              <td className={TD}>
+                <span className="inline-block w-[7px] h-[7px] rounded-full mr-1 align-[1px]" style={{ background: r.dot }} />
                 {r.cells[0]}
               </td>
               {r.cells.slice(1).map((c, i) => (
-                <td key={i} className="r">
+                <td key={i} className={`${TD} text-right`}>
                   {c}
                 </td>
               ))}
             </tr>
           ))}
-          <tr className="total">
-            <td>{t.total[0]}</td>
+          <tr className={TOTAL_ROW}>
+            <td className={TD}>{t.total[0]}</td>
             {t.total.slice(1).map((c, i) => (
-              <td key={i} className="r">
+              <td key={i} className={`${TD} text-right`}>
                 {c}
               </td>
             ))}
@@ -497,17 +532,17 @@ function ComparisonTable() {
   const t = DATA.comparison;
   const green = { color: C.pos, fontWeight: 600 };
   const cell = (c, i) => (
-    <td key={i} className="r" style={i >= 2 ? green : undefined}>
+    <td key={i} className={`${TD} text-right`} style={i >= 2 ? green : undefined}>
       {c}
     </td>
   );
   return (
-    <div className="cbs-tblwrap">
-      <table className="cbs-tbl">
+    <div className="flex-1 min-h-0 overflow-auto">
+      <table className="w-full border-collapse text-[11px] text-[#1e2a5e]">
         <thead>
           <tr>
             {t.cols.map((c, i) => (
-              <th key={c} className={i > 0 ? "r" : ""}>
+              <th key={c} className={`${TH} ${i > 0 ? "text-right" : "text-left"}`}>
                 {c}
               </th>
             ))}
@@ -516,8 +551,8 @@ function ComparisonTable() {
         <tbody>
           {t.rows.map((r) => (
             <tr key={r.cells[0]}>
-              <td>
-                <span className="cbs-srcic" style={{ color: r.color }}>
+              <td className={TD}>
+                <span className="inline-flex align-[-2px] mr-1" style={{ color: r.color }}>
                   {ICONS[r.icon](10)}
                 </span>
                 {r.cells[0]}
@@ -525,8 +560,8 @@ function ComparisonTable() {
               {r.cells.slice(1).map(cell)}
             </tr>
           ))}
-          <tr className="total">
-            <td>{t.total[0]}</td>
+          <tr className={TOTAL_ROW}>
+            <td className={TD}>{t.total[0]}</td>
             {t.total.slice(1).map(cell)}
           </tr>
         </tbody>
@@ -539,9 +574,9 @@ function ComparisonTable() {
 function ChartHost({ label, render }) {
   const [ref, size] = useMeasure();
   return (
-    <div className="cbs-chart">
-      {label && <div className="cbs-chartlabel">{label}</div>}
-      <div className="cbs-chartbody" ref={ref}>
+    <div className="flex-1 min-h-0 flex flex-col">
+      {label && <div className="text-[10px] text-[#8b94a3] flex-none mb-px">{label}</div>}
+      <div className="flex-1 min-h-0" ref={ref}>
         {size.width > 1 && size.height > 1 ? render(size.width, size.height) : null}
       </div>
     </div>
@@ -669,62 +704,76 @@ export default function CostBySource() {
   const day = DATA.day.byDate[date];
 
   return (
-    <div className="cbs-page">
+    <div className="h-dvh w-full bg-[#eef1f5] font-sans p-1.5 flex flex-col gap-1.5 overflow-hidden antialiased text-[#1e2a5e] max-[1000px]:h-auto max-[1000px]:overflow-auto">
       {/* Row 1: KPI cards */}
-      <div className="cbs-row cbs-row1">
+      <div className="grid gap-1.5 min-h-0 grid-cols-5 h-[86px] flex-none max-[1000px]:h-auto max-[1000px]:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
         {DATA.kpis.map((k) => (
           <KpiCard key={k.label} k={k} />
         ))}
       </div>
 
       {/* Row 2 */}
-      <div className="cbs-row cbs-row2">
-        <Card title="Cost by Source – MTD">
+      <div className="grid gap-1.5 min-h-0 grid-cols-[302fr_350fr_282fr] flex-[229_1_0] max-[1000px]:grid-cols-1 max-[1000px]:h-auto max-[1000px]:flex-none">
+        <Card title="Cost by Source – MTD" className="max-[1000px]:min-h-[250px]">
           <DonutWrap slices={DATA.mtd.slices} center={DATA.mtd.center} />
         </Card>
 
-        <Card title="Energy Cost Trend by Source (PKR)" right={<Select value={trend} options={["Daily", "Weekly", "Monthly"]} onChange={setTrend} />}>
+        <Card
+          title="Energy Cost Trend by Source (PKR)"
+          className="max-[1000px]:min-h-[250px]"
+          right={<Select value={trend} options={["Daily", "Weekly", "Monthly"]} onChange={setTrend} />}
+        >
           <HLegend square={false} />
           <ChartHost label="Cost (PKR)" render={(w, h) => <TrendChart w={w} h={h} mode={trend} />} />
         </Card>
 
-        <Card title="Cost by Source (Day View)" right={<Select value={date} options={DATA.day.dates} onChange={setDate} />}>
+        <Card
+          title="Cost by Source (Day View)"
+          className="max-[1000px]:min-h-[250px]"
+          right={<Select value={date} options={DATA.day.dates} onChange={setDate} />}
+        >
           <DonutWrap slices={day.slices} center={["PKR", day.total]} />
         </Card>
       </div>
 
       {/* Row 3 */}
-      <div className="cbs-row cbs-row3">
-        <Card title="Cost Breakdown — Source">
+      <div className="grid gap-1.5 min-h-0 grid-cols-[360fr_292fr_282fr] flex-[183_1_0] max-[1000px]:grid-cols-1 max-[1000px]:h-auto max-[1000px]:flex-none">
+        <Card title="Cost Breakdown — Source" className="max-[1000px]:min-h-[250px]">
           <BreakdownTable />
         </Card>
 
-        <Card title="Cost by Source — Weekly Trend" right={<Select value={weekly} options={["Weekly", "Monthly"]} onChange={setWeekly} />}>
+        <Card
+          title="Cost by Source — Weekly Trend"
+          className="max-[1000px]:min-h-[250px]"
+          right={<Select value={weekly} options={["Weekly", "Monthly"]} onChange={setWeekly} />}
+        >
           <HLegend square />
           <ChartHost label="Cost (M PKR)" render={(w, h) => <StackChart w={w} h={h} mode={weekly} />} />
         </Card>
 
-        <Card title="Cost Share Distribution">
+        <Card title="Cost Share Distribution" className="max-[1000px]:min-h-[250px]">
           <DonutWrap slices={DATA.share.slices} center={DATA.share.center} />
         </Card>
       </div>
 
       {/* Row 4 */}
-      <div className="cbs-row cbs-row4">
-        <Card title="Source Cost Comparison">
+      <div className="grid gap-1.5 min-h-0 grid-cols-[360fr_288fr_286fr] flex-[165_1_0] max-[1000px]:grid-cols-1 max-[1000px]:h-auto max-[1000px]:flex-none">
+        <Card title="Source Cost Comparison" className="max-[1000px]:min-h-[210px]">
           <ComparisonTable />
         </Card>
 
-        <Card title="Tariff Analysis (PKR/kWh)">
+        <Card title="Tariff Analysis (PKR/kWh)" className="max-[1000px]:min-h-[210px]">
           <ChartHost render={(w, h) => <TariffChart w={w} h={h} />} />
         </Card>
 
-        <Card title="Key Insights">
-          <div className="cbs-inspanel">
+        <Card title="Key Insights" className="max-[1000px]:min-h-[210px]">
+          <div className="bg-[#e9f6ee] rounded-lg px-2.5 py-2 flex flex-col gap-1.5 flex-1 min-h-0 justify-between">
             {DATA.insights.map((it, i) => (
-              <div className="cbs-ins" key={i}>
-                <span style={{ color: it.color }}>{ICONS[it.icon](13)}</span>
-                <p>{it.text}</p>
+              <div className="flex gap-1.5 items-start" key={i}>
+                <span className="flex-none mt-px" style={{ color: it.color }}>
+                  {ICONS[it.icon](13)}
+                </span>
+                <p className="m-0 text-[11px] text-[#2b3a55] font-medium leading-[1.4]">{it.text}</p>
               </div>
             ))}
           </div>
