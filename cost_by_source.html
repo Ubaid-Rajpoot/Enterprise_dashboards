@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energy Cost Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#eef1f5;font-family:'Inter',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+/* ============ STAGE (fixed 958x697 design, scaled to fit) ============ */
+#stage{position:fixed;left:50%;top:50%;width:958px;height:697px;padding:8px;display:flex;flex-direction:column;gap:8px;transform-origin:center;background:#eef1f5}
+.row{display:grid;gap:8px;min-height:0}
+.row1{grid-template-columns:repeat(5,1fr);height:80px;flex:none}
+.row2{grid-template-columns:302fr 350fr 282fr;height:229px;flex:none}
+.row3{grid-template-columns:360fr 292fr 282fr;height:183px;flex:none}
+.row4{grid-template-columns:360fr 288fr 286fr;height:165px;flex:none}
+.card{background:#fff;border:1px solid #e4e8f0;border-radius:10px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.07);padding:10px;min-width:0;min-height:0;display:flex;flex-direction:column}
+.chead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;flex:none}
+.ctitle{font-size:10px;font-weight:700;color:#1e2a5e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sel{appearance:none;-webkit-appearance:none;border:1px solid #dfe4ee;border-radius:6px;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='6'><path d='M1 1l3 3 3-3' stroke='%23667' stroke-width='1.4' fill='none' stroke-linecap='round'/></svg>") no-repeat right 6px center/7px;padding:3px 17px 3px 7px;font-family:inherit;font-size:7.5px;font-weight:600;color:#1e2a5e;cursor:pointer;flex:none}
+/* ============ KPI ============ */
+.kpi{flex-direction:row;align-items:center;gap:8px;padding:8px 10px}
+.kicon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.kbody{min-width:0}
+.klabel{font-size:8px;font-weight:700;color:#1e2a5e;white-space:nowrap}
+.kvalue{font-size:15px;font-weight:800;color:#1e2a5e;letter-spacing:-.2px;white-space:nowrap;line-height:1.25}
+.kvalue small{font-size:8px;font-weight:800;color:#1e2a5e}
+.kdelta{font-size:7.5px;color:#8b94a3;white-space:nowrap}
+.kdelta b{color:#12a150;font-weight:700}
+/* ============ donut + legend ============ */
+.donutwrap{display:flex;align-items:center;gap:10px;flex:1;min-height:0}
+.donutwrap svg{flex:none;display:block}
+.legend{display:flex;flex-direction:column;gap:11px;flex:1;min-width:0}
+.lrow{display:flex;align-items:flex-start;gap:6px}
+.lsw{width:9px;height:9px;border-radius:2.5px;flex:none;margin-top:1px}
+.lname{font-size:8.5px;font-weight:600;color:#3c4763;flex:1;white-space:nowrap}
+.lvals{text-align:right}
+.lpct{font-size:8.5px;font-weight:700;color:#1e2a5e}
+.lval{font-size:7.5px;color:#8b94a3;margin-top:1px}
+.dc1{font-size:7.5px;fill:#8b94a3;font-weight:600;text-anchor:middle;font-family:inherit}
+.dc2{font-size:13px;fill:#1e2a5e;font-weight:800;text-anchor:middle;font-family:inherit}
+.dc3{font-size:7.5px;fill:#8b94a3;font-weight:600;text-anchor:middle;font-family:inherit}
+/* ============ chart legends ============ */
+.hlegend{display:flex;justify-content:center;align-items:center;gap:12px;margin:0 0 3px;flex:none}
+.hl{display:flex;align-items:center;gap:4px;font-size:7px;font-weight:500;color:#5b6b85;white-space:nowrap}
+.hline{width:14px;height:2px;border-radius:1px;position:relative;display:inline-block}
+.hline i{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);background:inherit}
+.hsq{width:8px;height:8px;border-radius:2px;display:inline-block}
+.chart{flex:1;min-height:0;position:relative}
+.chart svg{display:block}
+/* ============ tables ============ */
+.tblwrap{flex:1;min-height:0;overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:7.5px;color:#1e2a5e}
+.tbl th{background:#f3f6fa;color:#61708b;font-weight:600;text-align:left;padding:5px 6px;font-size:7px;border-bottom:1px solid #e4e8f0;white-space:nowrap}
+.tbl td{padding:5px 6px;border-bottom:1px solid #edf1f7;white-space:nowrap;font-weight:500}
+.tbl th.r,.tbl td.r{text-align:right}
+.tbl tr.total td{background:#f3f6fa;font-weight:700}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.srcic{display:inline-flex;vertical-align:-2px;margin-right:4px}
+/* ============ insights ============ */
+.inspanel{background:#e9f6ee;border-radius:8px;padding:8px 9px;display:flex;flex-direction:column;gap:7px;flex:1;min-height:0;justify-content:space-between}
+.ins{display:flex;gap:6px;align-items:flex-start}
+.ins svg{flex:none;margin-top:1px}
+.ins p{margin:0;font-size:7.8px;color:#2b3a55;font-weight:500;line-height:1.35}
+/* ============ responsive fallback ============ */
+body.responsive{overflow:auto}
+body.responsive #stage{position:static;transform:none!important;width:min(100%,1100px);height:auto;margin:0 auto;left:0;top:0}
+body.responsive .row{height:auto!important;grid-template-columns:1fr!important}
+body.responsive .row1{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important}
+body.responsive .row1 .card{height:80px}
+body.responsive .row2 .card,body.responsive .row3 .card{min-height:225px}
+body.responsive .row4 .card{min-height:180px}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+/* ================= CENTRAL DATA (replace with API data later) ================= */
+const C = {blue:'#1e78f5', green:'#0ea352', orange:'#f8991c', navy:'#1e2a5e', muted:'#8b94a3', pos:'#12a150', purple:'#7c3aed'};
+const DATA = {
+  kpis:[
+    {label:'Total Energy Cost (MTD)', value:'PKR 24.68 M', delta:'5.21%', icon:'dollar', color:C.purple},
+    {label:'Grid Cost',               value:'PKR 15.49 M', delta:'4.32%', icon:'grid',   color:C.blue},
+    {label:'Solar Cost',              value:'PKR 6.32 M',  delta:'12.4%', icon:'solar',  color:C.orange},
+    {label:'Generator Cost',          value:'PKR 2.87 M',  delta:'8.76%', icon:'gen',    color:C.orange},
+    {label:'Avg. Energy Cost',        value:'PKR 19.82', unit:'/kWh', delta:'4.11%', icon:'pct', color:C.orange}
+  ],
+  mtd:{center:['PKR','24.68 M','Total Cost'], slices:[
+    {name:'Grid', pct:62.7, val:'PKR 15.49 M', color:C.blue},
+    {name:'Solar', pct:25.6, val:'PKR 6.32 M', color:C.green},
+    {name:'Generator', pct:11.7, val:'PKR 2.87 M', color:C.orange}]},
+  day:{dates:['26 May 2025','25 May 2025','24 May 2025','23 May 2025'], byDate:{
+    '26 May 2025':{total:'82,456', slices:[{name:'Grid',pct:62.4,val:'PKR 51,395',color:C.blue},{name:'Solar',pct:25.1,val:'PKR 20,660',color:C.green},{name:'Generator',pct:12.5,val:'PKR 10,401',color:C.orange}]},
+    '25 May 2025':{total:'79,860', slices:[{name:'Grid',pct:63.0,val:'PKR 50,312',color:C.blue},{name:'Solar',pct:24.8,val:'PKR 19,805',color:C.green},{name:'Generator',pct:12.2,val:'PKR 9,743',color:C.orange}]},
+    '24 May 2025':{total:'81,240', slices:[{name:'Grid',pct:61.8,val:'PKR 50,206',color:C.blue},{name:'Solar',pct:25.9,val:'PKR 21,041',color:C.green},{name:'Generator',pct:12.3,val:'PKR 9,993',color:C.orange}]},
+    '23 May 2025':{total:'78,410', slices:[{name:'Grid',pct:62.9,val:'PKR 49,320',color:C.blue},{name:'Solar',pct:24.5,val:'PKR 19,210',color:C.green},{name:'Generator',pct:12.6,val:'PKR 9,880',color:C.orange}]} }},
+  share:{center:['24.68 M','PKR'], slices:[
+    {name:'Grid', pct:62.7, val:'15.49 M', color:C.blue},
+    {name:'Solar', pct:25.6, val:'6.32 M', color:C.green},
+    {name:'Generator', pct:11.7, val:'2.87 M', color:C.orange}]},
+  trend:{
+    Daily:{days:[1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31], yMax:1.5, yTicks:[0,.3,.6,.9,1.2,1.5], fmt:v=>v===0?'0':v+'M',
+      xTicks:[{d:1,t:'01 May'},{d:5,t:'05 May'},{d:10,t:'10 May'},{d:15,t:'15 May'},{d:20,t:'20 May'},{d:25,t:'25 May'},{d:31,t:'31 May'}],
+      series:[{name:'Grid Cost',color:C.blue,vals:[.90,.99,1.03,1.06,1.08,1.07,1.08,1.07,1.06,1.08,1.17,1.22,1.22,1.25,1.30,1.37]},
+              {name:'Solar Cost',color:C.green,vals:[.35,.41,.46,.49,.52,.55,.57,.58,.57,.55,.62,.65,.64,.68,.72,.76]},
+              {name:'Generator Cost',color:C.orange,vals:[.15,.17,.19,.21,.23,.25,.26,.27,.26,.25,.28,.31,.29,.31,.33,.34]}]},
+    Weekly:{idx:[0,1,2,3], labels:['Week 1','Week 2','Week 3','Week 4'], yMax:6, yTicks:[0,1.5,3,4.5,6], fmt:v=>v===0?'0':v+'M',
+      series:[{name:'Grid Cost',color:C.blue,vals:[3.6,3.7,4.6,5.9]},{name:'Solar Cost',color:C.green,vals:[1.6,1.7,2.2,2.8]},{name:'Generator Cost',color:C.orange,vals:[.8,.9,1.2,1.6]}]},
+    Monthly:{idx:[0,1,2,3], labels:['Feb','Mar','Apr','May'], yMax:20, yTicks:[0,5,10,15,20], fmt:v=>v===0?'0':v+'M',
+      series:[{name:'Grid Cost',color:C.blue,vals:[17.4,16.9,16.32,15.49]},{name:'Solar Cost',color:C.green,vals:[7.9,7.6,7.21,6.32]},{name:'Generator Cost',color:C.orange,vals:[3.4,3.3,3.14,2.87]}]}
+  },
+  weekly:{
+    Weekly:{labels:['Week 1','Week 2','Week 3','Week 4'], g:[3.6,3.7,4.6,5.9], s:[1.6,1.7,2.2,2.8], n:[.8,.9,1.2,1.6]},
+    Monthly:{labels:['Jan','Feb','Mar','Apr','May'], g:[5.2,5.4,5.1,5.6,5.9], s:[2.2,2.3,2.4,2.5,2.8], n:[1.1,1.0,1.0,.9,1.0]}
+  },
+  breakdown:{cols:['Source','Energy (MWh)','% of Total','Cost (PKR)','Avg. Tariff (PKR/kWh)'],
+    rows:[
+      {dot:C.blue,  cells:['Grid','774,455','62.7%','15,489,000','19.99']},
+      {dot:C.green, cells:['Solar','316,598','25.6%','6,317,800','19.96']},
+      {dot:C.orange,cells:['Generator','154,627','11.7%','2,870,200','18.57']}],
+    total:['Total','1,245,680','100%','24,677,000','19.82']},
+  comparison:{cols:['Source','Last Month (PKR)','This Month (PKR)','Change','% Change'],
+    rows:[
+      {icon:'grid', color:C.blue,  cells:['Grid','16.32 M','15.49 M','-0.83 M','▼ 5.09%']},
+      {icon:'solar',color:C.orange,cells:['Solar','7.21 M','6.32 M','-0.89 M','▼ 12.34%']},
+      {icon:'gen',  color:C.orange,cells:['Generator','3.14 M','2.87 M','-0.27 M','▼ 8.60%']}],
+    total:['Total','26.67 M','24.68 M','-1.99 M','▼ 5.21%']},
+  tariff:[{name:'Grid',value:19.99,color:C.blue},{name:'Solar',value:19.96,color:C.green},{name:'Generator',value:18.57,color:C.orange}],
+  insights:[
+    {icon:'up',   color:C.pos,   text:'Solar cost reduced by 12.4% compared to last month'},
+    {icon:'down', color:C.blue,  text:'Grid cost decreased by 5.0% due to load optimization'},
+    {icon:'coin', color:C.orange,text:'Total energy cost reduced by 5.21% (PKR 1.99 M)'},
+    {icon:'leaf', color:C.pos,   text:'Solar contribution in total energy cost: 25.6%'},
+    {icon:'info', color:C.blue,  text:'Consider increasing solar share to further reduce cost'}
+  ]
+};
+const STATE = {trend:'Daily', weekly:'Weekly', date:'26 May 2025'};
+
+/* ================= ICONS ================= */
+const ic=(p,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const ICONS={
+  dollar:s=>ic(`<circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M14.8 9.2c-.6-.8-1.6-1.3-2.8-1.3-1.8 0-3.2 1-3.2 2.4 0 3 6 1.9 6 4.9 0 1.4-1.4 2.4-3.2 2.4-1.2 0-2.2-.5-2.8-1.3"/>`,s),
+  grid:s=>ic(`<path d="M9 20L11 6h2l2 14"/><path d="M8 20h8"/><path d="M10.6 9.5h2.8"/><path d="M10.1 13h3.8"/><path d="M9.6 16.5h4.8"/><path d="M12 6V3.5"/><path d="M9 3.5h6"/>`,s),
+  solar:s=>ic(`<circle cx="12" cy="8" r="2.6"/><path d="M12 3.6V2.6M8.2 5.4l-.8-.8M15.8 5.4l.8-.8M7.2 8H6M18 8h-1.2"/><path d="M7 13h10l1.6 6H5.4z"/><path d="M9.6 13l-.8 6M14.4 13l.8 6M6.2 16h11.6"/>`,s),
+  gen:s=>ic(`<rect x="4" y="9" width="16" height="10" rx="2"/><path d="M8 9V6h5v3"/><circle cx="9" cy="14" r="2"/><path d="M14 12.5h4M14 15.5h4"/>`,s),
+  pct:s=>ic(`<circle cx="12" cy="12" r="9"/><path d="M9 15l6-6"/><circle cx="9.3" cy="9.3" r="1.4"/><circle cx="14.7" cy="14.7" r="1.4"/>`,s),
+  up:s=>ic(`<path d="M4 20h16"/><path d="M7 16l4-5 3 3 5-6"/><path d="M15 8h4v4"/>`,s),
+  down:s=>ic(`<path d="M12 5v13"/><path d="M6 12l6 6 6-6"/>`,s),
+  coin:s=>ic(`<circle cx="12" cy="12" r="8"/><path d="M12 8v8"/><path d="M14.5 9.6c-.6-.7-1.5-1.1-2.5-1.1-1.6 0-2.9.9-2.9 2.1 0 2.6 5.8 1.7 5.8 4.3 0 1.2-1.3 2.1-2.9 2.1-1 0-1.9-.4-2.5-1.1"/>`,s),
+  leaf:s=>ic(`<path d="M6 18C6 10 12 6 19 5c-.5 7-4 13-13 13z"/><path d="M6 18c2-5 6-9 10-10"/>`,s),
+  info:s=>ic(`<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8v.2"/>`,s)
+};
+
+/* ================= HELPERS ================= */
+const el=h=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild;};
+const hexA=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;};
+function polar(cx,cy,r,deg){const a=(deg-90)*Math.PI/180;return[cx+r*Math.cos(a),cy+r*Math.sin(a)];}
+function ringSlice(cx,cy,R,r,a0,a1){const[x0,y0]=polar(cx,cy,R,a0),[x1,y1]=polar(cx,cy,R,a1),[x2,y2]=polar(cx,cy,r,a1),[x3,y3]=polar(cx,cy,r,a0);const L=a1-a0>180?1:0;
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${R} ${R} 0 ${L} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} L${x2.toFixed(2)} ${y2.toFixed(2)} A${r} ${r} 0 ${L} 0 ${x3.toFixed(2)} ${y3.toFixed(2)} Z`;}
+
+/* ================= COMPONENTS ================= */
+function KpiCard(k){return el(`<div class="card kpi">
+  <div class="kicon" style="background:${hexA(k.color,.12)};color:${k.color}">${ICONS[k.icon](16)}</div>
+  <div class="kbody"><div class="klabel">${k.label}</div>
+  <div class="kvalue">${k.value}${k.unit?` <small>${k.unit}</small>`:''}</div>
+  <div class="kdelta"><b>▼ ${k.delta}</b> vs Last Month</div></div></div>`);}
+
+function donutSVG(slices,size,thick,center){
+  const cx=size/2,gap=3;let a=0,paths='';
+  slices.forEach(s=>{const ang=s.pct/100*360;paths+=`<path d="${ringSlice(cx,cx,size/2-1,size/2-1-thick,a+gap/2,a+ang-gap/2)}" fill="${s.color}"/>`;a+=ang;});
+  const ys=center.length===3?[size/2-11,size/2+4,size/2+16]:[size/2-3,size/2+11];
+  const cls=center.length===3?['dc1','dc2','dc3']:['dc1','dc2'];
+  const texts=center.map((ln,i)=>`<text x="${cx}" y="${ys[i]}" class="${cls[i]}">${ln}</text>`).join('');
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${paths}${texts}</svg>`;}
+
+function legendHTML(slices){return `<div class="legend">`+slices.map(s=>`<div class="lrow">
+  <span class="lsw" style="background:${s.color}"></span><span class="lname">${s.name}</span>
+  <span class="lvals"><div class="lpct">${s.pct}%</div><div class="lval">${s.val}</div></span></div>`).join('')+`</div>`;}
+
+function DonutCard(id,title,rightHtml,d,size,thick,center,slices){
+  const card=el(`<section class="card" id="${id}"><div class="chead"><div class="ctitle">${title}</div>${rightHtml||''}</div>
+  <div class="donutwrap">${donutSVG(slices,size,thick,center)}${legendHTML(slices)}</div></section>`);
+  return card;}
+
+function Select(opts,value){const s=el(`<select class="sel">${opts.map(o=>`<option${o===value?' selected':''}>${o}</option>`).join('')}</select>`);return s;}
+
+function tableHTML(t,iconCol){
+  const head=`<tr>${t.cols.map((c,i)=>`<th class="${i>0?'r':''}">${c}</th>`).join('')}</tr>`;
+  const body=t.rows.map(r=>`<tr><td>${iconCol==='dot'
+      ?`<span class="dot" style="background:${r.dot}"></span>${r.cells[0]}`
+      :`<span class="srcic" style="color:${r.color}">${ICONS[r.icon](10)}</span>${r.cells[0]}`}</td>
+      ${r.cells.slice(1).map((c,i)=>`<td class="r" ${i>=2&&iconCol==='icon'?`style="color:${C.pos};font-weight:600"`:''}>${c}</td>`).join('')}</tr>`).join('');
+  const tot=`<tr class="total"><td>${t.total[0]}</td>${t.total.slice(1).map((c,i)=>`<td class="r" ${iconCol==='icon'&&i>=2?`style="color:${C.pos}"`:''}>${c}</td>`).join('')}</tr>`;
+  return `<div class="tblwrap"><table class="tbl"><thead>${head}</thead><tbody>${body}${tot}</tbody></table></div>`;}
+
+/* ================= CHART RENDERERS (measured, dynamic SVG) ================= */
+function lineSVG(w,h,mode){
+  const t=DATA.trend[mode],L=34,R=6,T=6,B=14,pw=w-L-R,ph=h-T-B;
+  const X=i=>mode==='Daily'?L+(t.days[i]-1)/30*pw:L+(i/(t.series[0].vals.length-1))*pw;
+  const Y=v=>T+ph-(v/t.yMax)*ph;
+  let g='';t.yTicks.forEach(v=>{g+=`<line x1="${L}" y1="${Y(v)}" x2="${w-R}" y2="${Y(v)}" stroke="#e7ebf2" stroke-width="1"/><text x="${L-4}" y="${Y(v)+2.5}" font-size="6.5" fill="${C.muted}" text-anchor="end">${t.fmt(v)}</text>`;});
+  let xl='';
+  if(mode==='Daily') t.xTicks.forEach(x=>{xl+=`<text x="${L+(x.d-1)/30*pw}" y="${h-3}" font-size="6.5" fill="${C.muted}" text-anchor="middle">${x.t}</text>`;});
+  else t.labels.forEach((l,i)=>{xl+=`<text x="${X(i)}" y="${h-3}" font-size="6.5" fill="${C.muted}" text-anchor="middle">${l}</text>`;});
+  let ser='';t.series.forEach(s=>{const pts=s.vals.map((v,i)=>`${X(i)},${Y(v)}`).join(' ');
+    ser+=`<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="1.6"/>`+s.vals.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="2" fill="${s.color}"/>`).join('');});
+  return `<svg width="${w}" height="${h}"><text x="0" y="6" font-size="6.5" fill="${C.muted}">Cost (PKR)</text>${g}${xl}${ser}</svg>`;}
+
+function stackSVG(w,h,mode){
+  const t=DATA.weekly[mode],L=30,R=4,T=6,B=14,pw=w-L-R,ph=h-T-B,yMax=11;
+  const Y=v=>T+ph-(v/yMax)*ph;const slot=pw/t.labels.length;const bw=Math.min(28,slot*.45);
+  let g='';[0,2,4,6,8,10].forEach(v=>{g+=`<line x1="${L}" y1="${Y(v)}" x2="${w-R}" y2="${Y(v)}" stroke="#e7ebf2"/><text x="${L-4}" y="${Y(v)+2.5}" font-size="6.5" fill="${C.muted}" text-anchor="end">${v}</text>`;});
+  let bars='';t.labels.forEach((l,i)=>{const cx=L+slot*(i+.5);let y0=0;
+    [[t.g[i],C.blue],[t.s[i],C.green],[t.n[i],C.orange]].forEach(([v,c])=>{bars+=`<rect x="${cx-bw/2}" y="${Y(y0+v)}" width="${bw}" height="${Y(y0)-Y(y0+v)}" fill="${c}"/>`;y0+=v;});
+    bars+=`<text x="${cx}" y="${h-3}" font-size="6.5" fill="${C.muted}" text-anchor="middle">${l}</text>`;});
+  return `<svg width="${w}" height="${h}"><text x="0" y="6" font-size="6.5" fill="${C.muted}">Cost (M PKR)</text>${g}${bars}</svg>`;}
+
+function tariffSVG(w,h){
+  const L=26,R=6,T=12,B=14,pw=w-L-R,ph=h-T-B,yMax=25;
+  const Y=v=>T+ph-(v/yMax)*ph;const slot=pw/3;const bw=Math.min(36,slot*.5);
+  let g='';[0,5,10,15,20,25].forEach(v=>{g+=`<line x1="${L}" y1="${Y(v)}" x2="${w-R}" y2="${Y(v)}" stroke="#e7ebf2"/><text x="${L-4}" y="${Y(v)+2.5}" font-size="6.5" fill="${C.muted}" text-anchor="end">${v}</text>`;});
+  let bars='';DATA.tariff.forEach((d,i)=>{const cx=L+slot*(i+.5);
+    bars+=`<rect x="${cx-bw/2}" y="${Y(d.value)}" width="${bw}" height="${Y(0)-Y(d.value)}" fill="${d.color}"/>
+    <text x="${cx}" y="${Y(d.value)-3}" font-size="7.5" font-weight="700" fill="${C.navy}" text-anchor="middle">${d.value}</text>
+    <text x="${cx}" y="${h-3}" font-size="7" fill="${C.muted}" text-anchor="middle">${d.name}</text>`;});
+  return `<svg width="${w}" height="${h}">${g}${bars}</svg>`;}
+
+/* ================= BUILD ================= */
+const stage=document.getElementById('stage');
+function build(){
+  stage.innerHTML=`<div class="row row1" id="r1"></div>
+  <div class="row row2" id="r2"></div><div class="row row3" id="r3"></div><div class="row row4" id="r4"></div>`;
+  const r1=stage.querySelector('#r1');DATA.kpis.forEach(k=>r1.append(KpiCard(k)));
+  const r2=stage.querySelector('#r2');
+  r2.append(DonutCard('cMtd','Cost by Source – MTD','',null,150,27,DATA.mtd.center,DATA.mtd.slices));
+  // trend card
+  const trendCard=el(`<section class="card" id="cTrend"><div class="chead"><div class="ctitle">Energy Cost Trend by Source (PKR)</div><span id="tsel"></span></div>
+    <div class="hlegend">${[{n:'Grid Cost',c:C.blue},{n:'Solar Cost',c:C.green},{n:'Generator Cost',c:C.orange}].map(x=>`<span class="hl"><span class="hline" style="background:${x.c}"><i></i></span>${x.n}</span>`).join('')}</div>
+    <div class="chart" id="trendChart"></div></section>`);
+  r2.append(trendCard);
+  const tsel=Select(['Daily','Weekly','Monthly'],STATE.trend);tsel.onchange=e=>{STATE.trend=e.target.value;renderTrend();};
+  trendCard.querySelector('#tsel').append(tsel);
+  // day card
+  const dayCard=el(`<section class="card" id="cDay"><div class="chead"><div class="ctitle">Cost by Source (Day View)</div><span id="dsel"></span></div><div class="donutwrap" id="dayWrap"></div></section>`);
+  r2.append(dayCard);
+  const dsel=Select(DATA.day.dates,STATE.date);dsel.onchange=e=>{STATE.date=e.target.value;renderDay();};
+  dayCard.querySelector('#dsel').append(dsel);
+
+  const r3=stage.querySelector('#r3');
+  r3.append(el(`<section class="card"><div class="chead"><div class="ctitle">Cost Breakdown — Source</div></div>${tableHTML(DATA.breakdown,'dot')}</section>`));
+  const weekCard=el(`<section class="card"><div class="chead"><div class="ctitle">Cost by Source — Weekly Trend</div><span id="wsel"></span></div>
+    <div class="hlegend">${[{n:'Grid Cost',c:C.blue},{n:'Solar Cost',c:C.green},{n:'Generator Cost',c:C.orange}].map(x=>`<span class="hl"><span class="hsq" style="background:${x.c}"></span>${x.n}</span>`).join('')}</div>
+    <div class="chart" id="weekChart"></div></section>`);
+  r3.append(weekCard);
+  const wsel=Select(['Weekly','Monthly'],STATE.weekly);wsel.onchange=e=>{STATE.weekly=e.target.value;renderWeek();};
+  weekCard.querySelector('#wsel').append(wsel);
+  r3.append(DonutCard('cShare','Cost Share Distribution','',null,132,24,DATA.share.center,DATA.share.slices));
+
+  const r4=stage.querySelector('#r4');
+  r4.append(el(`<section class="card"><div class="chead"><div class="ctitle">Source Cost Comparison</div></div>${tableHTML(DATA.comparison,'icon')}</section>`));
+  r4.append(el(`<section class="card"><div class="chead"><div class="ctitle">Tariff Analysis (PKR/kWh)</div></div><div class="chart" id="tariffChart"></div></section>`));
+  r4.append(el(`<section class="card"><div class="chead"><div class="ctitle">Key Insights</div></div>
+    <div class="inspanel">${DATA.insights.map(i=>`<div class="ins"><span style="color:${i.color}">${ICONS[i.icon](11)}</span><p>${i.text}</p></div>`).join('')}</div></section>`));
+
+  renderDay();renderTrend();renderWeek();renderTariff();
+}
+function renderDay(){const d=DATA.day.byDate[STATE.date];
+  document.getElementById('dayWrap').innerHTML=donutSVG(d.slices,148,27,['PKR',d.total])+legendHTML(d.slices);}
+function renderTrend(){const c=document.getElementById('trendChart');c.innerHTML=lineSVG(c.clientWidth,c.clientHeight,STATE.trend);}
+function renderWeek(){const c=document.getElementById('weekChart');c.innerHTML=stackSVG(c.clientWidth,c.clientHeight,STATE.weekly);}
+function renderTariff(){const c=document.getElementById('tariffChart');c.innerHTML=tariffSVG(c.clientWidth,c.clientHeight);}
+
+/* ================= SCALE-TO-FIT (one viewport, no scroll) ================= */
+function fit(){
+  const small=window.innerWidth<1024;
+  document.body.classList.toggle('responsive',small);
+  if(!small){
+    const s=Math.min(window.innerWidth/958,window.innerHeight/697);
+    stage.style.transform=`translate(-50%,-50%) scale(${s.toFixed(4)})`;
+  } else stage.style.transform='none';
+}
+let rT;window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{fit();build();},120);});
+fit();build();
+</script>
+</body>
+</html>
