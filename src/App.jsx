@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   LineChart,
   Line,
@@ -9,10 +9,7 @@ import {
   ResponsiveContainer,
   AreaChart,
   Area,
-  Legend,
 } from "recharts";
-
-import { Route, Routes, BrowserRouter, Link } from "react-router-dom";
 
 // Daily trend data for May 1 to May 31 matching reference chart
 const dailyData = [
@@ -160,6 +157,29 @@ const ExpandIcon = () => (
   </svg>
 );
 
+// Small trend arrows (SVG so they don't inflate table row line-heights like text glyphs)
+const ArrowDownIcon = () => (
+  <svg
+    className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 inline-block align-baseline"
+    viewBox="0 0 12 12"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <path d="M6 10.5 1.5 4.5h9L6 10.5z" />
+  </svg>
+);
+
+const ArrowUpIcon = () => (
+  <svg
+    className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 inline-block align-baseline"
+    viewBox="0 0 12 12"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <path d="M6 1.5 10.5 7.5h-9L6 1.5z" />
+  </svg>
+);
+
 // Custom Chart Tooltip
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
@@ -272,6 +292,16 @@ const SmallChartTooltip = ({ active, payload, label }) => {
   return null;
 };
 
+const smallXAxisTicks = [
+  "01 May",
+  "06 May",
+  "11 May",
+  "16 May",
+  "21 May",
+  "26 May",
+  "31 May",
+];
+
 function App() {
   const [timeframe, setTimeframe] = useState("Daily");
 
@@ -279,106 +309,143 @@ function App() {
     {
       title: "Total Cost (MTD)",
       amount: "PKR 24.68 M",
-      change: "▼ 2.31%",
-      changeColor: "text-emerald-600 font-semibold",
+      change: "2.31%",
+      direction: "down",
+      changeColor: "text-emerald-600",
       bgIcon: "bg-purple-100",
       icon: <WalletIcon />,
     },
     {
       title: "Energy Cost (MTD)",
       amount: "PKR 22.14 M",
-      change: "▼ 2.41%",
-      changeColor: "text-emerald-600 font-semibold",
+      change: "2.41%",
+      direction: "down",
+      changeColor: "text-emerald-600",
       bgIcon: "bg-blue-100",
       icon: <LightningIcon />,
     },
     {
       title: "Demand Cost (MTD)",
       amount: "PKR 2.54 M",
-      change: "▼ 1.58%",
-      changeColor: "text-emerald-600 font-semibold",
+      change: "1.58%",
+      direction: "down",
+      changeColor: "text-emerald-600",
       bgIcon: "bg-orange-100",
       icon: <GaugeIcon />,
     },
     {
       title: "Other Charges (MTD)",
       amount: "PKR 0.00 M",
-      change: "- 0.00%",
-      changeColor: "text-slate-500 font-medium",
+      change: "0.00%",
+      direction: "none",
+      changeColor: "text-slate-500",
       bgIcon: "bg-red-100",
       icon: <DocumentIcon />,
     },
     {
       title: "Avg Cost per kWh",
       amount: "PKR 19.82 /kWh",
-      change: "▼ 1.18%",
-      changeColor: "text-emerald-600 font-semibold",
+      change: "1.18%",
+      direction: "down",
+      changeColor: "text-emerald-600",
       bgIcon: "bg-emerald-100",
       icon: <TrendUpIcon />,
     },
     {
       title: "Budget (MTD)",
       amount: "PKR 25.00 M",
-      change: "▲ 5.62%",
-      changeColor: "text-red-600 font-semibold",
+      change: "5.62%",
+      direction: "up",
+      changeColor: "text-red-600",
       bgIcon: "bg-sky-100",
       icon: <TargetIcon />,
     },
   ];
 
+  const renderChange = (card, withLabel) => (
+    <>
+      {card.direction === "down" && <ArrowDownIcon />}
+      {card.direction === "up" && <ArrowUpIcon />}
+      {card.direction === "none" ? "- " : " "}
+      {card.change}
+      {withLabel ? " vs LM" : ""}
+    </>
+  );
+
   return (
-    <div className="min-h-screen bg-[#f8fafc] p-4 md:p-6 text-slate-800 font-sans">
-      {/* Top 6 KPI Cards Row */}
-      <section className="mb-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+    <div className="h-dvh w-full overflow-hidden bg-[#f8fafc] p-2 sm:p-3 flex flex-col gap-2 sm:gap-3 text-slate-800 font-sans">
+      {/* Row 1: 6 KPI Cards */}
+      <section className="shrink-0">
+        <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
           {cardsData.map((card, index) => (
             <div
               key={index}
-              className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between"
+              className="bg-white rounded-lg sm:rounded-xl px-1.5 sm:px-3 py-1 sm:py-2.5 border border-slate-200/80 shadow-xs flex items-center justify-between gap-1.5"
             >
-              <div className="flex items-center gap-3 mb-3">
+              {/* Compact layout (small screens): icon + stacked title/amount/change */}
+              <div className="flex items-center gap-1.5 min-w-0 sm:hidden">
                 <div
-                  className={`p-2.5 rounded-lg flex items-center justify-center ${card.bgIcon}`}
+                  className={`p-1 rounded-md flex items-center justify-center shrink-0 ${card.bgIcon}`}
                 >
                   {card.icon}
                 </div>
-                <div>
-                  <div className="text-xs text-slate-500 font-medium">
+                <div className="min-w-0 leading-tight">
+                  <div className="text-[8px] text-slate-500 font-medium truncate">
                     {card.title}
                   </div>
-                  <div className="text-base font-bold text-slate-900 mt-0.5">
+                  <div className="text-[10px] font-bold text-slate-900 truncate">
+                    {card.amount}
+                  </div>
+                  <div
+                    className={`text-[7px] font-semibold mt-px flex items-center gap-0.5 ${card.changeColor}`}
+                  >
+                    {renderChange(card, true)}
+                  </div>
+                </div>
+              </div>
+              {/* Standard layout (sm+): icon + title/amount with right-aligned change */}
+              <div className="hidden sm:flex items-center gap-2.5 min-w-0">
+                <div
+                  className={`p-2 rounded-lg flex items-center justify-center shrink-0 ${card.bgIcon}`}
+                >
+                  {card.icon}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs text-slate-500 font-medium leading-tight">
+                    {card.title}
+                  </div>
+                  <div className="text-base font-bold text-slate-900 truncate">
                     {card.amount}
                   </div>
                 </div>
               </div>
-              <div className="text-xs flex items-center gap-1.5 pt-2 border-t border-slate-100">
-                <span className="text-slate-500">vs Last Month</span>
-                <span className={`ml-auto ${card.changeColor}`}>
-                  {card.change}
-                </span>
-              </div>
+              <span
+                className={`hidden sm:inline-flex items-center gap-0.5 text-xs font-semibold shrink-0 ${card.changeColor}`}
+              >
+                {renderChange(card, false)}
+              </span>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Main Section: Chart (Left) & Summary Card (Right) */}
-      <section>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Chart Container (Top Left below cards) */}
-          <div className="lg:col-span-8 xl:col-span-9 bg-white rounded-xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between">
+      {/* Row 2: Main Chart (Left) & Summary Card (Right) */}
+      <section className="flex-[3] min-h-0">
+        <div className="h-full grid grid-cols-7 sm:grid-cols-12 gap-2 sm:gap-3">
+          {/* Chart Container */}
+          <div className="col-span-4 sm:col-span-8 xl:col-span-9 bg-white rounded-xl border border-slate-200/80 shadow-xs p-2 sm:p-4 flex flex-col min-h-0">
             {/* Header Controls */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <h2 className="text-base font-bold text-slate-800">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-1.5 sm:mb-3">
+              <h2 className="text-xs sm:text-base font-bold text-slate-800 truncate">
                 Total Cost Trend (Daily)
               </h2>
-              <div className="flex items-center gap-2">
-                <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
                   {["Daily", "Weekly", "Monthly"].map((tf) => (
                     <button
                       key={tf}
                       onClick={() => setTimeframe(tf)}
-                      className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
+                      className={`px-2 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-xs font-medium rounded-md transition-all ${
                         timeframe === tf
                           ? "bg-white text-blue-600 shadow-xs border border-slate-200/60"
                           : "text-slate-600 hover:text-slate-900"
@@ -389,7 +456,7 @@ function App() {
                   ))}
                 </div>
                 <button
-                  className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors"
+                  className="p-1 sm:p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors"
                   title="Expand"
                 >
                   <ExpandIcon />
@@ -398,36 +465,30 @@ function App() {
             </div>
 
             {/* Sub-header Legend */}
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5 sm:mb-3 text-[8px] sm:text-xs">
               <span className="font-semibold text-slate-600">PKR (M)</span>
-              <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-                <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#0078d4] inline-block"></span>
-                  <span className="text-slate-600">
-                    This Month (01 May - 31 May 2025)
-                  </span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                <div className="flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full bg-[#0078d4] inline-block"></span>
+                  <span className="text-slate-600">This Month</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#16a34a] inline-block"></span>
-                  <span className="text-slate-600">
-                    Last Month (01 Apr - 30 Apr 2025)
-                  </span>
+                <div className="flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full bg-[#16a34a] inline-block"></span>
+                  <span className="text-slate-600">Last Month</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#9333ea] inline-block"></span>
-                  <span className="text-slate-600">
-                    Same Month Last Year (01 May - 31 May 2024)
-                  </span>
+                <div className="flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full bg-[#9333ea] inline-block"></span>
+                  <span className="text-slate-600">Last Year</span>
                 </div>
               </div>
             </div>
 
             {/* Line Chart */}
-            <div className="w-full h-[340px]">
+            <div className="w-full flex-1 min-h-[80px]">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={dailyData}
-                  margin={{ top: 10, right: 15, left: -15, bottom: 5 }}
+                  margin={{ top: 8, right: 12, left: -15, bottom: 0 }}
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
@@ -436,7 +497,7 @@ function App() {
                   />
                   <XAxis
                     dataKey="day"
-                    tick={{ fontSize: 11, fill: "#64748b" }}
+                    tick={{ fontSize: 10, fill: "#64748b" }}
                     tickLine={false}
                     axisLine={{ stroke: "#cbd5e1" }}
                     interval={4}
@@ -445,7 +506,7 @@ function App() {
                     domain={[0, 2.5]}
                     ticks={[0, 0.5, 1.0, 1.5, 2.0, 2.5]}
                     tickFormatter={(v) => `${v.toFixed(1)}M`}
-                    tick={{ fontSize: 11, fill: "#64748b" }}
+                    tick={{ fontSize: 10, fill: "#64748b" }}
                     tickLine={false}
                     axisLine={false}
                   />
@@ -455,39 +516,24 @@ function App() {
                     dataKey="thisMonth"
                     stroke="#0078d4"
                     strokeWidth={2}
-                    dot={{
-                      r: 3.5,
-                      fill: "#0078d4",
-                      stroke: "#ffffff",
-                      strokeWidth: 1.5,
-                    }}
-                    activeDot={{ r: 5.5, strokeWidth: 2 }}
+                    dot={{ r: 2.5, fill: "#0078d4", stroke: "#ffffff", strokeWidth: 1 }}
+                    activeDot={{ r: 4.5, strokeWidth: 2 }}
                   />
                   <Line
                     type="monotone"
                     dataKey="lastMonth"
                     stroke="#16a34a"
                     strokeWidth={2}
-                    dot={{
-                      r: 3.5,
-                      fill: "#16a34a",
-                      stroke: "#ffffff",
-                      strokeWidth: 1.5,
-                    }}
-                    activeDot={{ r: 5.5, strokeWidth: 2 }}
+                    dot={{ r: 2.5, fill: "#16a34a", stroke: "#ffffff", strokeWidth: 1 }}
+                    activeDot={{ r: 4.5, strokeWidth: 2 }}
                   />
                   <Line
                     type="monotone"
                     dataKey="lastYear"
                     stroke="#9333ea"
                     strokeWidth={2}
-                    dot={{
-                      r: 3.5,
-                      fill: "#9333ea",
-                      stroke: "#ffffff",
-                      strokeWidth: 1.5,
-                    }}
-                    activeDot={{ r: 5.5, strokeWidth: 2 }}
+                    dot={{ r: 2.5, fill: "#9333ea", stroke: "#ffffff", strokeWidth: 1 }}
+                    activeDot={{ r: 4.5, strokeWidth: 2 }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -495,41 +541,41 @@ function App() {
           </div>
 
           {/* Summary (MTD) Sidebar Card */}
-          <div className="lg:col-span-4 xl:col-span-3 bg-white rounded-xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between">
-            <div>
-              <h2 className="text-base font-bold text-slate-800 mb-4 border-b border-slate-100 pb-3">
+          <div className="col-span-3 sm:col-span-4 xl:col-span-3 bg-white rounded-xl border border-slate-200/80 shadow-xs p-2 sm:p-4 flex flex-col min-h-0 overflow-hidden">
+            <div className="flex-1 min-h-0 overflow-auto">
+              <h2 className="text-xs sm:text-base font-bold text-slate-800 mb-1.5 sm:mb-3 border-b border-slate-100 pb-1.5 sm:pb-3">
                 Summary (MTD)
               </h2>
 
-              <div className="space-y-4">
-                <div className="flex items-center justify-between text-xs sm:text-sm">
+              <div className="space-y-2 sm:space-y-3.5">
+                <div className="flex items-center justify-between text-[10px] sm:text-sm">
                   <span className="text-slate-500 font-medium">Total Cost</span>
                   <span className="font-bold text-slate-900">PKR 24.68 M</span>
                 </div>
 
-                <div className="flex items-center justify-between text-xs sm:text-sm">
+                <div className="flex items-center justify-between text-[10px] sm:text-sm">
                   <span className="text-slate-500 font-medium">
                     Highest Day
                   </span>
                   <div className="text-right">
                     <div className="font-bold text-slate-900">PKR 1.42 M</div>
-                    <div className="text-[11px] text-slate-400 font-normal">
+                    <div className="text-[9px] sm:text-[11px] text-slate-400 font-normal">
                       28 May 2025
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs sm:text-sm">
+                <div className="flex items-center justify-between text-[10px] sm:text-sm">
                   <span className="text-slate-500 font-medium">Lowest Day</span>
                   <div className="text-right">
                     <div className="font-bold text-slate-900">PKR 0.61 M</div>
-                    <div className="text-[11px] text-slate-400 font-normal">
+                    <div className="text-[9px] sm:text-[11px] text-slate-400 font-normal">
                       04 May 2025
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs sm:text-sm">
+                <div className="flex items-center justify-between text-[10px] sm:text-sm">
                   <span className="text-slate-500 font-medium">
                     Daily Average
                   </span>
@@ -539,72 +585,63 @@ function App() {
             </div>
 
             {/* Highlighted Footer Badge */}
-            <div className="mt-6 pt-4 border-t border-slate-100">
-              <div className="bg-emerald-50 border border-emerald-200/80 rounded-xl p-3 flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-700">
+            <div className="mt-1.5 sm:mt-3 pt-1.5 sm:pt-3 border-t border-slate-100 shrink-0">
+              <div className="bg-emerald-50 border border-emerald-200/80 rounded-lg sm:rounded-xl p-1.5 sm:p-3 flex items-center justify-between gap-1">
+                <span className="text-[9px] sm:text-xs font-medium text-slate-700">
                   vs Last Month
                 </span>
-                <span className="inline-flex items-center gap-1 bg-emerald-100/90 text-emerald-700 font-semibold px-2.5 py-1 rounded-full text-xs">
-                  ▼ 2.31% (PKR 0.58 M)
+                <span className="inline-flex items-center gap-1 bg-emerald-100/90 text-emerald-700 font-semibold px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-xs whitespace-nowrap">
+                  <ArrowDownIcon /> 2.31%
                 </span>
               </div>
             </div>
           </div>
         </div>
       </section>
-      {/* Third Section: 4 Charts Grid (Category, Source, Area, Avg Cost per kWh) */}
-      <section className="mt-6 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+
+      {/* Row 3: 4 Charts Grid */}
+      <section className="shrink-0">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
           {/* 1. Cost Trend by Category (MTD) */}
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between">
+          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1 sm:p-3 flex flex-col justify-between min-h-0">
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-xs font-bold text-slate-800">
-                  Cost Trend by Category (MTD)
-                </h3>
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-500 mb-2">
+              <h3 className="text-[10px] sm:text-xs font-bold text-slate-800 mb-0.5 sm:mb-1 truncate">
+                Cost Trend by Category (MTD)
+              </h3>
+              <div className="flex items-center justify-between text-[8px] sm:text-[11px] text-slate-500 mb-0 sm:mb-1.5">
                 <span className="font-medium text-slate-500">PKR (M)</span>
-                <div className="flex items-center gap-2 text-[10px]">
-                  <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-xs bg-[#0066FF] inline-block"></span>
-                    Energy Cost
+                <div className="flex items-center gap-1.5 text-[7px] sm:text-[10px]">
+                  <span className="flex items-center gap-0.5">
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-xs bg-[#0066FF] inline-block"></span>
+                    Energy
                   </span>
-                  <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-xs bg-[#FF8800] inline-block"></span>
-                    Demand Cost
+                  <span className="flex items-center gap-0.5">
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-xs bg-[#FF8800] inline-block"></span>
+                    Demand
                   </span>
-                  <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-xs bg-[#10b981] inline-block"></span>
-                    Other Charges
+                  <span className="flex items-center gap-0.5">
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-xs bg-[#10b981] inline-block"></span>
+                    Other
                   </span>
                 </div>
               </div>
-              <div className="w-full h-[180px]">
+              <div className="w-full h-[55px] sm:h-[88px] xl:h-[120px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart
                     data={section3Data}
-                    margin={{ top: 5, right: 5, left: -25, bottom: 0 }}
+                    margin={{ top: 4, right: 4, left: -25, bottom: 0 }}
                   >
                     <XAxis
                       dataKey="day"
-                      ticks={[
-                        "01 May",
-                        "06 May",
-                        "11 May",
-                        "16 May",
-                        "21 May",
-                        "26 May",
-                        "31 May",
-                      ]}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
+                      ticks={smallXAxisTicks}
+                      tick={{ fontSize: 8, fill: "#64748b" }}
                       tickLine={false}
                       axisLine={{ stroke: "#cbd5e1" }}
                     />
                     <YAxis
                       domain={[0, 25]}
                       ticks={[0, 5, 10, 15, 20, 25]}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
+                      tick={{ fontSize: 8, fill: "#64748b" }}
                       tickLine={false}
                       axisLine={false}
                     />
@@ -643,55 +680,45 @@ function App() {
           </div>
 
           {/* 2. Cost Trend by Source (MTD) */}
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between">
+          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1 sm:p-3 flex flex-col justify-between min-h-0">
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-xs font-bold text-slate-800">
-                  Cost Trend by Source (MTD)
-                </h3>
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-500 mb-2">
+              <h3 className="text-[10px] sm:text-xs font-bold text-slate-800 mb-0.5 sm:mb-1 truncate">
+                Cost Trend by Source (MTD)
+              </h3>
+              <div className="flex items-center justify-between text-[8px] sm:text-[11px] text-slate-500 mb-0 sm:mb-1.5">
                 <span className="font-medium text-slate-500">PKR (M)</span>
-                <div className="flex items-center gap-2 text-[10px]">
-                  <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-xs bg-[#0066FF] inline-block"></span>
+                <div className="flex items-center gap-1.5 text-[7px] sm:text-[10px]">
+                  <span className="flex items-center gap-0.5">
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-xs bg-[#0066FF] inline-block"></span>
                     Grid
                   </span>
-                  <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-xs bg-[#10b981] inline-block"></span>
+                  <span className="flex items-center gap-0.5">
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-xs bg-[#10b981] inline-block"></span>
                     Solar
                   </span>
-                  <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-xs bg-[#FF8800] inline-block"></span>
-                    Generator
+                  <span className="flex items-center gap-0.5">
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-xs bg-[#FF8800] inline-block"></span>
+                    Gen
                   </span>
                 </div>
               </div>
-              <div className="w-full h-[180px]">
+              <div className="w-full h-[55px] sm:h-[88px] xl:h-[120px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart
                     data={section3Data}
-                    margin={{ top: 5, right: 5, left: -25, bottom: 0 }}
+                    margin={{ top: 4, right: 4, left: -25, bottom: 0 }}
                   >
                     <XAxis
                       dataKey="day"
-                      ticks={[
-                        "01 May",
-                        "06 May",
-                        "11 May",
-                        "16 May",
-                        "21 May",
-                        "26 May",
-                        "31 May",
-                      ]}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
+                      ticks={smallXAxisTicks}
+                      tick={{ fontSize: 8, fill: "#64748b" }}
                       tickLine={false}
                       axisLine={{ stroke: "#cbd5e1" }}
                     />
                     <YAxis
                       domain={[0, 25]}
                       ticks={[0, 5, 10, 15, 20, 25]}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
+                      tick={{ fontSize: 8, fill: "#64748b" }}
                       tickLine={false}
                       axisLine={false}
                     />
@@ -730,59 +757,49 @@ function App() {
           </div>
 
           {/* 3. Cost Trend by Area (MTD) */}
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between">
+          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1 sm:p-3 flex flex-col justify-between min-h-0">
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-xs font-bold text-slate-800">
-                  Cost Trend by Area (MTD)
-                </h3>
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-500 mb-2">
+              <h3 className="text-[10px] sm:text-xs font-bold text-slate-800 mb-0.5 sm:mb-1 truncate">
+                Cost Trend by Area (MTD)
+              </h3>
+              <div className="flex items-center justify-between text-[8px] sm:text-[11px] text-slate-500 mb-0 sm:mb-1.5">
                 <span className="font-medium text-slate-500">PKR (M)</span>
-                <div className="flex items-center gap-1.5 text-[10px]">
+                <div className="flex items-center gap-1.5 text-[7px] sm:text-[10px]">
                   <span className="flex items-center gap-0.5">
-                    <span className="w-2 h-2 rounded-xs bg-[#0066FF] inline-block"></span>
-                    Production
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-xs bg-[#0066FF] inline-block"></span>
+                    Prod
                   </span>
                   <span className="flex items-center gap-0.5">
-                    <span className="w-2 h-2 rounded-xs bg-[#10b981] inline-block"></span>
-                    Utilities
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-xs bg-[#10b981] inline-block"></span>
+                    Util
                   </span>
                   <span className="flex items-center gap-0.5">
-                    <span className="w-2 h-2 rounded-xs bg-[#8b5cf6] inline-block"></span>
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-xs bg-[#8b5cf6] inline-block"></span>
                     HVAC
                   </span>
                   <span className="flex items-center gap-0.5">
-                    <span className="w-2 h-2 rounded-xs bg-[#ec4899] inline-block"></span>
-                    Others
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-xs bg-[#ec4899] inline-block"></span>
+                    Oth
                   </span>
                 </div>
               </div>
-              <div className="w-full h-[180px]">
+              <div className="w-full h-[55px] sm:h-[88px] xl:h-[120px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart
                     data={section3Data}
-                    margin={{ top: 5, right: 5, left: -25, bottom: 0 }}
+                    margin={{ top: 4, right: 4, left: -25, bottom: 0 }}
                   >
                     <XAxis
                       dataKey="day"
-                      ticks={[
-                        "01 May",
-                        "06 May",
-                        "11 May",
-                        "16 May",
-                        "21 May",
-                        "26 May",
-                        "31 May",
-                      ]}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
+                      ticks={smallXAxisTicks}
+                      tick={{ fontSize: 8, fill: "#64748b" }}
                       tickLine={false}
                       axisLine={{ stroke: "#cbd5e1" }}
                     />
                     <YAxis
                       domain={[0, 25]}
                       ticks={[0, 5, 10, 15, 20, 25]}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
+                      tick={{ fontSize: 8, fill: "#64748b" }}
                       tickLine={false}
                       axisLine={false}
                     />
@@ -830,41 +847,31 @@ function App() {
           </div>
 
           {/* 4. Avg Cost per kWh Trend */}
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between">
+          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1 sm:p-3 flex flex-col justify-between min-h-0">
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-xs font-bold text-slate-800">
-                  Avg Cost per kWh Trend
-                </h3>
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-500 mb-2">
+              <h3 className="text-[10px] sm:text-xs font-bold text-slate-800 mb-0.5 sm:mb-1 truncate">
+                Avg Cost per kWh Trend
+              </h3>
+              <div className="flex items-center justify-between text-[8px] sm:text-[11px] text-slate-500 mb-0 sm:mb-1.5">
                 <span className="font-medium text-slate-500">PKR / kWh</span>
               </div>
-              <div className="w-full h-[155px]">
+              <div className="w-full h-[55px] sm:h-[88px] xl:h-[120px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart
                     data={section3Data}
-                    margin={{ top: 5, right: 5, left: -25, bottom: 0 }}
+                    margin={{ top: 4, right: 4, left: -25, bottom: 0 }}
                   >
                     <XAxis
                       dataKey="day"
-                      ticks={[
-                        "01 May",
-                        "06 May",
-                        "11 May",
-                        "16 May",
-                        "21 May",
-                        "26 May",
-                        "31 May",
-                      ]}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
+                      ticks={smallXAxisTicks}
+                      tick={{ fontSize: 8, fill: "#64748b" }}
                       tickLine={false}
                       axisLine={{ stroke: "#cbd5e1" }}
                     />
                     <YAxis
                       domain={[10, 24]}
                       ticks={[10, 12, 14, 16, 18, 20, 22, 24]}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
+                      tick={{ fontSize: 8, fill: "#64748b" }}
                       tickLine={false}
                       axisLine={false}
                     />
@@ -875,126 +882,126 @@ function App() {
                       name="Avg Cost"
                       stroke="#0078d4"
                       strokeWidth={1.5}
-                      dot={{ r: 2.5, fill: "#0078d4", stroke: "#0078d4" }}
+                      dot={{ r: 2, fill: "#0078d4", stroke: "#0078d4" }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </div>
-            <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+            <div className="mt-1 pt-1 border-t border-slate-100 flex items-center justify-between text-[8px] sm:text-[11px]">
               <span className="text-slate-500">
-                This Month Avg{" "}
-                <strong className="text-slate-900 ml-1">19.82</strong>
+                Avg <strong className="text-slate-900 ml-0.5">19.82</strong>
               </span>
               <span className="text-slate-500 flex items-center gap-1">
-                vs Last Month Avg{" "}
+                vs LM{" "}
                 <span className="text-emerald-600 font-semibold">
-                  ▼ 1.18% (0.24)
+                  <ArrowDownIcon /> 1.18%
                 </span>
               </span>
             </div>
           </div>
         </div>
       </section>
-      {/* Fourth Section: Daily Cost Summary & Cost Insights */}
-      <section className="mt-6 mb-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      {/* Row 4: Daily Cost Summary & Cost Insights */}
+      <section className="flex-[3] min-h-0">
+        <div className="h-full grid grid-cols-7 lg:grid-cols-12 gap-2 sm:gap-3">
           {/* Left: Daily Cost Summary */}
-          <div className="lg:col-span-7 xl:col-span-7 bg-white rounded-xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between">
-            <h2 className="text-base font-bold text-slate-800 mb-4">
+          <div className="col-span-4 lg:col-span-7 bg-white rounded-xl border border-slate-200/80 shadow-xs p-2 sm:p-4 flex flex-col min-h-0">
+            <h2 className="text-xs sm:text-base font-bold text-slate-800 mb-1 sm:mb-3 shrink-0">
               Daily Cost Summary (PKR)
             </h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm text-left">
+            <div className="flex-1 min-h-0 overflow-auto">
+              <table className="w-full text-[10px] sm:text-sm text-left">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-3 font-medium whitespace-nowrap">Date</th>
-                    <th className="py-3 font-medium text-right whitespace-nowrap">
-                      Energy Cost
+                    <th className="py-0.5 sm:py-3 font-medium whitespace-nowrap">Date</th>
+                    <th className="py-0.5 sm:py-3 font-medium text-right whitespace-nowrap">
+                      Energy
                     </th>
-                    <th className="py-3 font-medium text-right whitespace-nowrap">
-                      Demand Cost
+                    <th className="py-0.5 sm:py-3 font-medium text-right whitespace-nowrap">
+                      Demand
                     </th>
-                    <th className="py-3 font-medium text-right whitespace-nowrap">
-                      Other Charges
+                    <th className="py-0.5 sm:py-3 font-medium text-right whitespace-nowrap">
+                      Other
                     </th>
-                    <th className="py-3 font-medium text-right whitespace-nowrap">
-                      Total Cost
+                    <th className="py-0.5 sm:py-3 font-medium text-right whitespace-nowrap">
+                      Total
                     </th>
-                    <th className="py-3 font-medium text-right whitespace-nowrap">
-                      vs Last Month
+                    <th className="py-0.5 sm:py-3 font-medium text-right whitespace-nowrap">
+                      vs LM
                     </th>
-                    <th className="py-3 font-medium text-right whitespace-nowrap">
-                      vs Last Year
+                    <th className="py-0.5 sm:py-3 font-medium text-right whitespace-nowrap">
+                      vs LY
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr className="border-b border-slate-100 text-slate-700 hover:bg-slate-50">
-                    <td className="py-3 whitespace-nowrap">01 May</td>
-                    <td className="py-3 text-right">687,250</td>
-                    <td className="py-3 text-right">74,320</td>
-                    <td className="py-3 text-right">0</td>
-                    <td className="py-3 text-right">761,570</td>
-                    <td className="py-3 text-right text-emerald-600 font-medium">
-                      ▼ -2.15%
+                    <td className="py-0.5 sm:py-2 whitespace-nowrap">01 May</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">687,250</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">74,320</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">0</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">761,570</td>
+                    <td className="py-0.5 sm:py-2 text-right text-emerald-600 font-medium whitespace-nowrap">
+                      <ArrowDownIcon /> -2.15%
                     </td>
-                    <td className="py-3 text-right text-red-500 font-medium">
-                      ▲ +8.62%
-                    </td>
-                  </tr>
-                  <tr className="border-b border-slate-100 text-slate-700 hover:bg-slate-50">
-                    <td className="py-3 whitespace-nowrap">02 May</td>
-                    <td className="py-3 text-right">698,140</td>
-                    <td className="py-3 text-right">76,880</td>
-                    <td className="py-3 text-right">0</td>
-                    <td className="py-3 text-right">775,020</td>
-                    <td className="py-3 text-right text-emerald-600 font-medium">
-                      ▼ -1.48%
-                    </td>
-                    <td className="py-3 text-right text-red-500 font-medium">
-                      ▼ -7.91%
+                    <td className="py-0.5 sm:py-2 text-right text-red-500 font-medium whitespace-nowrap">
+                      <ArrowUpIcon /> +8.62%
                     </td>
                   </tr>
                   <tr className="border-b border-slate-100 text-slate-700 hover:bg-slate-50">
-                    <td className="py-3 whitespace-nowrap">03 May</td>
-                    <td className="py-3 text-right">642,310</td>
-                    <td className="py-3 text-right">71,250</td>
-                    <td className="py-3 text-right">0</td>
-                    <td className="py-3 text-right">713,560</td>
-                    <td className="py-3 text-right text-emerald-600 font-medium">
-                      ▼ -3.22%
+                    <td className="py-0.5 sm:py-2 whitespace-nowrap">02 May</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">698,140</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">76,880</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">0</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">775,020</td>
+                    <td className="py-0.5 sm:py-2 text-right text-emerald-600 font-medium whitespace-nowrap">
+                      <ArrowDownIcon /> -1.48%
                     </td>
-                    <td className="py-3 text-right text-red-500 font-medium">
-                      ▲ +6.33%
+                    <td className="py-0.5 sm:py-2 text-right text-red-500 font-medium whitespace-nowrap">
+                      <ArrowDownIcon /> -7.91%
+                    </td>
+                  </tr>
+                  <tr className="border-b border-slate-100 text-slate-700 hover:bg-slate-50">
+                    <td className="py-0.5 sm:py-2 whitespace-nowrap">03 May</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">642,310</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">71,250</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">0</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">713,560</td>
+                    <td className="py-0.5 sm:py-2 text-right text-emerald-600 font-medium whitespace-nowrap">
+                      <ArrowDownIcon /> -3.22%
+                    </td>
+                    <td className="py-0.5 sm:py-2 text-right text-red-500 font-medium whitespace-nowrap">
+                      <ArrowUpIcon /> +6.33%
                     </td>
                   </tr>
                   <tr className="border-b border-slate-100 text-slate-400">
-                    <td className="py-3 text-center" colSpan={7}>
+                    <td className="py-1 sm:py-2 text-center" colSpan={7}>
                       ...
                     </td>
                   </tr>
                   <tr className="border-b border-slate-100 text-slate-700 hover:bg-slate-50">
-                    <td className="py-3 whitespace-nowrap">31 May</td>
-                    <td className="py-3 text-right">912,870</td>
-                    <td className="py-3 text-right">94,560</td>
-                    <td className="py-3 text-right">0</td>
-                    <td className="py-3 text-right">1,007,430</td>
-                    <td className="py-3 text-right text-emerald-600 font-medium">
-                      ▼ -1.26%
+                    <td className="py-0.5 sm:py-2 whitespace-nowrap">31 May</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">912,870</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">94,560</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">0</td>
+                    <td className="py-0.5 sm:py-2 text-right whitespace-nowrap">1,007,430</td>
+                    <td className="py-0.5 sm:py-2 text-right text-emerald-600 font-medium whitespace-nowrap">
+                      <ArrowDownIcon /> -1.26%
                     </td>
-                    <td className="py-3 text-right text-red-500 font-medium">
-                      ▲ +9.18%
+                    <td className="py-0.5 sm:py-2 text-right text-red-500 font-medium whitespace-nowrap">
+                      <ArrowUpIcon /> +9.18%
                     </td>
                   </tr>
-                  <tr className="font-bold text-emerald-600 pt-2">
-                    <td className="py-4 whitespace-nowrap">Total (MTD)</td>
-                    <td className="py-4 text-right">22,137,850</td>
-                    <td className="py-4 text-right">2,543,680</td>
-                    <td className="py-4 text-right">0</td>
-                    <td className="py-4 text-right">24,681,530</td>
-                    <td className="py-4 text-right">▼ -2.31%</td>
-                    <td className="py-4 text-right text-red-500">▲ 7.45%</td>
+                  <tr className="font-bold text-emerald-600">
+                    <td className="py-1 sm:py-2.5 whitespace-nowrap">Total (MTD)</td>
+                    <td className="py-0.5 sm:py-2.5 text-right whitespace-nowrap">22,137,850</td>
+                    <td className="py-0.5 sm:py-2.5 text-right whitespace-nowrap">2,543,680</td>
+                    <td className="py-0.5 sm:py-2.5 text-right whitespace-nowrap">0</td>
+                    <td className="py-0.5 sm:py-2.5 text-right whitespace-nowrap">24,681,530</td>
+                    <td className="py-0.5 sm:py-2.5 text-right whitespace-nowrap"><ArrowDownIcon /> -2.31%</td>
+                    <td className="py-0.5 sm:py-2.5 text-right text-red-500 whitespace-nowrap"><ArrowUpIcon /> 7.45%</td>
                   </tr>
                 </tbody>
               </table>
@@ -1002,75 +1009,75 @@ function App() {
           </div>
 
           {/* Right: Cost Insights */}
-          <div className="lg:col-span-5 xl:col-span-5 bg-white rounded-xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between">
-            <h2 className="text-base font-bold text-slate-800 mb-4">
+          <div className="col-span-3 lg:col-span-5 bg-white rounded-xl border border-slate-200/80 shadow-xs p-2 sm:p-4 flex flex-col min-h-0 overflow-hidden">
+            <h2 className="text-xs sm:text-base font-bold text-slate-800 mb-1.5 sm:mb-3 shrink-0">
               Cost Insights
             </h2>
-            <div className="flex flex-col sm:flex-row gap-6 h-full">
+            <div className="flex-1 min-h-0 flex flex-row gap-2 sm:gap-4 overflow-auto">
               {/* Insights List */}
-              <div className="flex-1 space-y-5">
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center shrink-0 mt-0.5">
-                    <TrendUpIcon className="w-4 h-4 text-blue-600" />
+              <div className="flex-1 min-w-0 space-y-1.5 sm:space-y-3">
+                <div className="flex items-start gap-1.5 sm:gap-2.5">
+                  <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-blue-100 flex items-center justify-center shrink-0 mt-0.5">
+                    <TrendUpIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600" />
                   </div>
                   <div>
-                    <p className="text-sm text-slate-800">
+                    <p className="text-[9px] sm:text-sm text-slate-800">
                       <span className="font-semibold">
                         Total cost decreased by 2.31%
                       </span>{" "}
-                      compared to last month.
+                      vs last month.
                     </p>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="hidden sm:block text-[8px] sm:text-xs text-slate-500 mt-0.5">
                       Good cost control and efficient energy usage.
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center shrink-0 mt-0.5">
-                    <LightningIcon className="w-4 h-4 text-emerald-600" />
+                <div className="flex items-start gap-1.5 sm:gap-2.5">
+                  <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-emerald-100 flex items-center justify-center shrink-0 mt-0.5">
+                    <LightningIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600" />
                   </div>
                   <div>
-                    <p className="text-sm text-slate-800">
+                    <p className="text-[9px] sm:text-sm text-slate-800">
                       <span className="font-semibold">
                         Energy cost decreased by 2.41%
                       </span>{" "}
-                      compared to last month.
+                      vs last month.
                     </p>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="hidden sm:block text-[8px] sm:text-xs text-slate-500 mt-0.5">
                       Lower consumption and improved tariff management.
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center shrink-0 mt-0.5">
-                    <GaugeIcon className="w-4 h-4 text-orange-600" />
+                <div className="flex items-start gap-1.5 sm:gap-2.5">
+                  <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-orange-100 flex items-center justify-center shrink-0 mt-0.5">
+                    <GaugeIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-600" />
                   </div>
                   <div>
-                    <p className="text-sm text-slate-800">
+                    <p className="text-[9px] sm:text-sm text-slate-800">
                       <span className="font-semibold">
                         Demand cost decreased by 1.58%
                       </span>{" "}
-                      compared to last month.
+                      vs last month.
                     </p>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="hidden sm:block text-[8px] sm:text-xs text-slate-500 mt-0.5">
                       Peak demand well managed within limits.
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center shrink-0 mt-0.5">
-                    <DocumentIcon className="w-4 h-4 text-purple-600" />
+                <div className="flex items-start gap-1.5 sm:gap-2.5">
+                  <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-purple-100 flex items-center justify-center shrink-0 mt-0.5">
+                    <DocumentIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-600" />
                   </div>
                   <div>
-                    <p className="text-sm text-slate-800">
+                    <p className="text-[9px] sm:text-sm text-slate-800">
                       <span className="font-semibold">
-                        Average cost per kWh improved by 1.18%.
+                        Avg cost per kWh improved by 1.18%.
                       </span>
                     </p>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="hidden sm:block text-[8px] sm:text-xs text-slate-500 mt-0.5">
                       Better efficiency and optimized operations.
                     </p>
                   </div>
@@ -1078,12 +1085,12 @@ function App() {
               </div>
 
               {/* Total Savings Card */}
-              <div className="sm:w-48 flex flex-col gap-4 sm:border-l border-slate-100 sm:pl-6 shrink-0">
-                <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-100/50">
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
+              <div className="hidden sm:flex w-28 sm:w-44 shrink-0 flex-col gap-1.5 sm:gap-3 sm:border-l border-slate-100 sm:pl-3">
+                <div className="bg-emerald-50 rounded-lg sm:rounded-xl p-1.5 sm:p-3 border border-emerald-100/50">
+                  <div className="flex items-center gap-1 sm:gap-1.5 mb-0.5">
+                    <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
                       <svg
-                        className="w-3.5 h-3.5"
+                        className="w-2.5 h-2.5 sm:w-3 sm:h-3"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -1096,37 +1103,37 @@ function App() {
                         />
                       </svg>
                     </div>
-                    <span className="text-xs font-semibold text-emerald-800">
+                    <span className="text-[8px] sm:text-xs font-semibold text-emerald-800">
                       Total Savings (MTD)
                     </span>
                   </div>
-                  <div className="text-lg font-bold text-slate-900 mb-1">
+                  <div className="text-[11px] sm:text-lg font-bold text-slate-900 mb-0.5">
                     PKR 0.58 M
                   </div>
-                  <div className="text-[11px] font-medium text-emerald-600">
+                  <div className="text-[7px] sm:text-[11px] font-medium text-emerald-600">
                     2.31% vs Last Month
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs py-2 border-b border-slate-100">
-                  <span className="text-slate-500">vs Last Month</span>
+                <div className="flex items-center justify-between text-[8px] sm:text-xs py-1 sm:py-2 border-b border-slate-100">
+                  <span className="text-slate-500">vs LM</span>
                   <div className="text-right">
                     <span className="text-emerald-600 font-semibold block">
-                      ▼ 2.31%
+                      <ArrowDownIcon /> 2.31%
                     </span>
-                    <span className="text-slate-400 text-[10px]">
+                    <span className="text-slate-400 text-[7px] sm:text-[10px]">
                       PKR -0.58 M
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs py-2">
-                  <span className="text-slate-500">vs Last Year</span>
+                <div className="flex items-center justify-between text-[8px] sm:text-xs py-1 sm:py-2">
+                  <span className="text-slate-500">vs LY</span>
                   <div className="text-right">
                     <span className="text-red-500 font-semibold block">
-                      ▲ 7.45%
+                      <ArrowUpIcon /> 7.45%
                     </span>
-                    <span className="text-slate-400 text-[10px]">
+                    <span className="text-slate-400 text-[7px] sm:text-[10px]">
                       PKR 1.72 M
                     </span>
                   </div>
