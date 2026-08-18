@@ -1,1160 +1,832 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
 import {
-  LineChart,
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ComposedChart,
+  LabelList,
   Line,
+  Pie,
+  PieChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  AreaChart,
-  Area,
 } from "recharts";
 
-// Daily trend data for May 1 to May 31 matching reference chart
-const dailyData = [
-  { day: "01 May", thisMonth: 1.28, lastMonth: 0.85, lastYear: 0.35 },
-  { day: "02 May", thisMonth: 0.93, lastMonth: 0.7, lastYear: 0.3 },
-  { day: "03 May", thisMonth: 1.05, lastMonth: 0.78, lastYear: 0.32 },
-  { day: "04 May", thisMonth: 0.97, lastMonth: 0.72, lastYear: 0.3 },
-  { day: "05 May", thisMonth: 1.16, lastMonth: 0.73, lastYear: 0.31 },
-  { day: "06 May", thisMonth: 1.32, lastMonth: 0.92, lastYear: 0.39 },
-  { day: "07 May", thisMonth: 1.5, lastMonth: 0.96, lastYear: 0.45 },
-  { day: "08 May", thisMonth: 1.34, lastMonth: 0.87, lastYear: 0.38 },
-  { day: "09 May", thisMonth: 1.14, lastMonth: 0.8, lastYear: 0.38 },
-  { day: "10 May", thisMonth: 1.24, lastMonth: 0.83, lastYear: 0.42 },
-  { day: "11 May", thisMonth: 1.48, lastMonth: 0.91, lastYear: 0.39 },
-  { day: "12 May", thisMonth: 1.15, lastMonth: 0.72, lastYear: 0.2 },
-  { day: "13 May", thisMonth: 1.24, lastMonth: 0.8, lastYear: 0.35 },
-  { day: "14 May", thisMonth: 1.46, lastMonth: 0.95, lastYear: 0.4 },
-  { day: "15 May", thisMonth: 1.64, lastMonth: 1.16, lastYear: 0.5 },
-  { day: "16 May", thisMonth: 1.66, lastMonth: 1.18, lastYear: 0.52 },
-  { day: "17 May", thisMonth: 1.4, lastMonth: 0.92, lastYear: 0.4 },
-  { day: "18 May", thisMonth: 1.59, lastMonth: 1.02, lastYear: 0.45 },
-  { day: "19 May", thisMonth: 1.83, lastMonth: 1.3, lastYear: 0.6 },
-  { day: "20 May", thisMonth: 1.7, lastMonth: 1.15, lastYear: 0.42 },
-  { day: "21 May", thisMonth: 1.66, lastMonth: 1.16, lastYear: 0.46 },
-  { day: "22 May", thisMonth: 1.5, lastMonth: 0.97, lastYear: 0.37 },
-  { day: "23 May", thisMonth: 2.01, lastMonth: 1.04, lastYear: 0.42 },
-  { day: "24 May", thisMonth: 1.6, lastMonth: 1.1, lastYear: 0.48 },
-  { day: "25 May", thisMonth: 1.48, lastMonth: 0.97, lastYear: 0.46 },
-  { day: "26 May", thisMonth: 1.66, lastMonth: 1.16, lastYear: 0.64 },
-  { day: "27 May", thisMonth: 1.88, lastMonth: 1.22, lastYear: 0.66 },
-  { day: "28 May", thisMonth: 1.69, lastMonth: 1.08, lastYear: 0.53 },
-  { day: "29 May", thisMonth: 1.7, lastMonth: 0.91, lastYear: 0.38 },
-  { day: "30 May", thisMonth: 2.08, lastMonth: 1.1, lastYear: 0.56 },
-  { day: "31 May", thisMonth: 1.75, lastMonth: 1.3, lastYear: 0.59 },
-];
-
-// SVG Icons matching reference design
-const WalletIcon = () => (
-  <svg
-    className="w-6 h-6 text-purple-600"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-    strokeWidth={2}
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-    />
-  </svg>
-);
-
-const LightningIcon = () => (
-  <svg
-    className="w-6 h-6 text-blue-600"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-    strokeWidth={2}
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M13 10V3L4 14h7v7l9-11h-7z"
-    />
-  </svg>
-);
-
-const GaugeIcon = () => (
-  <svg
-    className="w-6 h-6 text-orange-600"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-    strokeWidth={2}
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-    />
-  </svg>
-);
-
-const DocumentIcon = () => (
-  <svg
-    className="w-6 h-6 text-red-600"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-    strokeWidth={2}
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-    />
-  </svg>
-);
-
-const TrendUpIcon = () => (
-  <svg
-    className="w-6 h-6 text-emerald-600"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-    strokeWidth={2}
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
-    />
-  </svg>
-);
-
-const TargetIcon = () => (
-  <svg
-    className="w-6 h-6 text-blue-600"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-    strokeWidth={2}
-  >
-    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth={2} />
-    <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth={2} />
-    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
-  </svg>
-);
-
-const ExpandIcon = () => (
-  <svg
-    className="w-4 h-4 text-slate-500"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-    strokeWidth={2}
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"
-    />
-  </svg>
-);
-
-// Small trend arrows (SVG so they don't inflate table row line-heights like text glyphs)
-const ArrowDownIcon = () => (
-  <svg
-    className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 inline-block align-baseline"
-    viewBox="0 0 12 12"
-    fill="currentColor"
-    aria-hidden="true"
-  >
-    <path d="M6 10.5 1.5 4.5h9L6 10.5z" />
-  </svg>
-);
-
-const ArrowUpIcon = () => (
-  <svg
-    className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 inline-block align-baseline"
-    viewBox="0 0 12 12"
-    fill="currentColor"
-    aria-hidden="true"
-  >
-    <path d="M6 1.5 10.5 7.5h-9L6 1.5z" />
-  </svg>
-);
-
-// Custom Chart Tooltip
-const CustomTooltip = ({ active, payload, label }) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="bg-slate-900/90 text-white text-xs p-3 rounded-lg shadow-xl border border-slate-700 backdrop-blur-xs">
-        <p className="font-semibold text-slate-200 mb-1 border-b border-slate-700 pb-1">
-          {label}
-        </p>
-        {payload.map((entry, index) => {
-          const seriesNames = {
-            thisMonth: `This Month (01 May - 31 May 2025)`,
-            lastMonth: "Last Month (01 Apr - 30 Apr 2025)",
-            lastYear: "Same Month Last Year (01 May - 31 May 2024)",
-          };
-          return (
-            <div
-              key={index}
-              className="flex items-center justify-between gap-4 py-0.5"
-            >
-              <div className="flex items-center gap-1.5">
-                <span
-                  className="w-2 h-2 rounded-full inline-block"
-                  style={{ backgroundColor: entry.color }}
-                />
-                <span className="text-slate-300">
-                  {seriesNames[entry.name] || entry.name}:
-                </span>
-              </div>
-              <span className="font-mono font-medium text-white">
-                PKR {entry.value.toFixed(2)} M
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    );
-  }
-  return null;
+const COLORS = {
+  blue: "#2478e4",
+  green: "#1a9e4b",
+  orange: "#f28c1e",
+  purple: "#9c27b0",
+  gray: "#8a94a6",
+  navy: "#22314e",
+  grid: "#eef1f6",
 };
 
-// Section 3 Data Generator (31 days)
-const section3Data = Array.from({ length: 31 }, (_, i) => {
-  const dayNum = (i + 1).toString().padStart(2, "0");
-  const dayLabel = `${dayNum} May`;
-
-  // Category data (stacked total ~18M to 22M)
-  const energyCost = 11 + Math.sin(i * 0.4) * 1.5 + (i % 3) * 0.4;
-  const demandCost = 2.5 + Math.cos(i * 0.5) * 0.5;
-  const otherCharges = 0.2 + (i % 4 === 0 ? 0.3 : 0.1);
-
-  // Source data (stacked total ~15M to 20M)
-  const grid = 7 + Math.sin(i * 0.5) * 1.2 + (i % 2) * 0.4;
-  const solar = 4 + Math.cos(i * 0.4) * 0.6;
-  const generator = 2 + Math.sin(i * 0.6) * 0.5;
-
-  // Area data (stacked total ~16M to 22M)
-  const production = 6 + Math.sin(i * 0.4) * 1.1;
-  const utilities = 4 + Math.cos(i * 0.5) * 0.7;
-  const hvac = 3 + Math.sin(i * 0.3) * 0.5;
-  const others = 2 + Math.cos(i * 0.6) * 0.4;
-
-  // Avg cost per kWh trend (between 16 and 23)
-  const avgCostKwh = 18 + Math.sin(i * 0.6) * 2.8 + (i % 3) * 0.6;
-
-  return {
-    day: dayLabel,
-    energyCost,
-    demandCost,
-    otherCharges,
-    grid,
-    solar,
-    generator,
-    production,
-    utilities,
-    hvac,
-    others,
-    avgCostKwh,
-  };
-});
-
-// Custom Tooltip for Section 3 Small Charts
-const SmallChartTooltip = ({ active, payload, label }) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="bg-slate-900/90 text-white text-xs p-2 rounded shadow-md border border-slate-700">
-        <p className="font-semibold text-slate-200 mb-1 border-b border-slate-700 pb-0.5">
-          {label}
-        </p>
-        {payload.map((entry, index) => (
-          <div
-            key={index}
-            className="flex items-center justify-between gap-3 py-0.5"
-          >
-            <div className="flex items-center gap-1.5">
-              <span
-                className="w-2 h-2 rounded-full inline-block"
-                style={{ backgroundColor: entry.color }}
-              />
-              <span className="text-slate-300">{entry.name}:</span>
-            </div>
-            <span className="font-mono font-medium text-white">
-              {entry.value.toFixed(2)}{" "}
-              {entry.name.includes("Avg") ? "/kWh" : "M"}
-            </span>
-          </div>
-        ))}
-      </div>
-    );
-  }
-  return null;
-};
-
-const smallXAxisTicks = [
-  "01 May",
-  "06 May",
-  "11 May",
-  "16 May",
-  "21 May",
-  "26 May",
-  "31 May",
+const DAILY_VALUES = [
+  70, 66, 64, 67, 73, 62, 61, 60, 52, 68, 70, 74, 71, 81, 88, 70, 66, 64,
+  82, 70, 66, 61, 58, 74, 68, 76, 88, 86, 87, 74, 81,
 ];
 
-function App() {
-  const [timeframe, setTimeframe] = useState("Daily");
+const SOURCE_DATA = [
+  { name: "Grid", value: 774455, pct: 62.15, color: COLORS.blue },
+  { name: "Solar", value: 316598, pct: 25.42, color: COLORS.green },
+  { name: "Generator", value: 154627, pct: 12.43, color: COLORS.orange },
+];
 
-  const cardsData = [
-    {
-      title: "Total Cost (MTD)",
-      amount: "PKR 24.68 M",
-      change: "2.31%",
-      direction: "down",
-      changeColor: "text-emerald-600",
-      bgIcon: "bg-purple-100",
-      icon: <WalletIcon />,
-    },
-    {
-      title: "Energy Cost (MTD)",
-      amount: "PKR 22.14 M",
-      change: "2.41%",
-      direction: "down",
-      changeColor: "text-emerald-600",
-      bgIcon: "bg-blue-100",
-      icon: <LightningIcon />,
-    },
-    {
-      title: "Demand Cost (MTD)",
-      amount: "PKR 2.54 M",
-      change: "1.58%",
-      direction: "down",
-      changeColor: "text-emerald-600",
-      bgIcon: "bg-orange-100",
-      icon: <GaugeIcon />,
-    },
-    {
-      title: "Other Charges (MTD)",
-      amount: "PKR 0.00 M",
-      change: "0.00%",
-      direction: "none",
-      changeColor: "text-slate-500",
-      bgIcon: "bg-red-100",
-      icon: <DocumentIcon />,
-    },
-    {
-      title: "Avg Cost per kWh",
-      amount: "PKR 19.82 /kWh",
-      change: "1.18%",
-      direction: "down",
-      changeColor: "text-emerald-600",
-      bgIcon: "bg-emerald-100",
-      icon: <TrendUpIcon />,
-    },
-    {
-      title: "Budget (MTD)",
-      amount: "PKR 25.00 M",
-      change: "5.62%",
-      direction: "up",
-      changeColor: "text-red-600",
-      bgIcon: "bg-sky-100",
-      icon: <TargetIcon />,
-    },
+const AREA_DATA = [
+  { name: "Production", value: 612450, pct: "49.15%", color: COLORS.blue },
+  { name: "Utilities", value: 256340, pct: "20.58%", color: COLORS.green },
+  { name: "HVAC", value: 189560, pct: "15.22%", color: COLORS.orange },
+  { name: "Lighting", value: 112780, pct: "9.06%", color: COLORS.purple },
+  { name: "Others", value: 74550, pct: "5.99%", color: COLORS.gray },
+];
+
+const AREA_ACHIEVEMENT = [
+  { area: "Production", actual: "612,450", target: "650,000", achievement: 94.22 },
+  { area: "Utilities", actual: "256,340", target: "280,000", achievement: 91.56 },
+  { area: "HVAC", actual: "189,560", target: "200,000", achievement: 94.78 },
+  { area: "Lighting", actual: "112,780", target: "120,000", achievement: 93.98 },
+  { area: "Others", actual: "74,550", target: "100,000", achievement: 74.55 },
+];
+
+const X_TICKS = [
+  { day: 1, label: "01 May" },
+  { day: 5, label: "05 May" },
+  { day: 10, label: "10 May" },
+  { day: 15, label: "15 May" },
+  { day: 20, label: "20 May" },
+  { day: 25, label: "25 May" },
+  { day: 31, label: "31 May" },
+];
+
+const CARD =
+  "min-w-0 min-h-0 flex flex-col rounded-lg border border-[#e6e9ef] bg-white px-[14px] py-3 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_1px_3px_rgba(16,24,40,0.06)]";
+
+function Icon({ children, className = "h-[22px] w-[22px]", fill = "none", stroke = "currentColor", strokeWidth = 1.8 }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill={fill}
+      stroke={stroke}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+function BoltIcon({ className = "h-[22px] w-[22px]" }) {
+  return (
+    <Icon className={className} fill="currentColor" stroke="none">
+      <path d="M13 2 4.5 13.5h6L10 22l8.5-11.5h-6z" />
+    </Icon>
+  );
+}
+
+function TargetIcon({ className = "h-[22px] w-[22px]" }) {
+  return (
+    <Icon className={className} stroke="#1a9e4b">
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="12" cy="12" r="0.8" fill="#1a9e4b" />
+      <path d="m20 4-6.6 6.6M20 4h-3.5M20 4v3.5" />
+    </Icon>
+  );
+}
+
+function CostIcon({ className = "h-[22px] w-[22px]" }) {
+  return (
+    <Icon className={className} fill="currentColor" stroke="none">
+      <path d="M9.5 5.5 8 2.5h8l-1.5 3z" />
+      <path d="M9.5 5.5h5c2.6 2.8 4.5 6 4.5 9 0 4-3.2 6-7 6s-7-2-7-6c0-3 1.9-6.2 4.5-9z" />
+      <text x="12" y="16.5" fontSize="8" fill="#fff" textAnchor="middle" fontWeight="700">
+        $
+      </text>
+    </Icon>
+  );
+}
+
+function GaugeIcon({ className = "h-[22px] w-[22px]", color = "#f28c1e" }) {
+  return (
+    <Icon className={className} stroke={color}>
+      <path d="M4.5 15a7.5 7.5 0 0 1 15 0" />
+      <path d="m12 15 3.5-3.5" />
+      <path d="M5.5 19h13" />
+    </Icon>
+  );
+}
+
+function CloudIcon({ className = "h-[22px] w-[22px]" }) {
+  return (
+    <Icon className={className} fill="currentColor" stroke="none">
+      <path d="M7 18.5a4.2 4.2 0 0 1-.6-8.36 5.6 5.6 0 0 1 10.9-1.03A4.6 4.6 0 0 1 17 18.5z" />
+      <text x="12" y="15.5" fontSize="6" fill="#fff" textAnchor="middle" fontWeight="700">
+        CO₂
+      </text>
+    </Icon>
+  );
+}
+
+function CalendarIcon({ className = "h-[13px] w-[13px]" }) {
+  return (
+    <Icon className={className} stroke="#5b6472">
+      <rect x="4" y="5" width="16" height="16" rx="2" />
+      <path d="M8 3v4M16 3v4M4 10h16" />
+    </Icon>
+  );
+}
+
+function InfoIcon() {
+  return (
+    <Icon className="h-3 w-3 shrink-0" stroke="#9aa4b2" strokeWidth={2}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 8v.2" />
+    </Icon>
+  );
+}
+
+function DownloadIcon() {
+  return (
+    <Icon className="h-3.5 w-3.5" stroke="currentColor" strokeWidth={2}>
+      <path d="M12 4v10M7 10l5 5 5-5M5 19h14" />
+    </Icon>
+  );
+}
+
+function PeakDemandIcon() {
+  return (
+    <Icon className="h-5 w-5" stroke={COLORS.blue}>
+      <path d="M4 20h16M6 20v-8h3v8M11 20V9h3v11M16 20V5h3v15M6 8l5-3 4 2 4-3" />
+    </Icon>
+  );
+}
+
+function PowerFactorIcon() {
+  return (
+    <Icon className="h-5 w-5" stroke={COLORS.blue}>
+      <path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M18 3v4h-4M6 21v-4h4" />
+    </Icon>
+  );
+}
+
+function EnergyIntensityIcon() {
+  return (
+    <Icon className="h-5 w-5" stroke={COLORS.green}>
+      <path d="M5 14a7 7 0 0 1 14 0" strokeDasharray="2.5 2.5" />
+      <path d="m12 14 3-3M12 18c1.5 0 3-1 3.5-3-2.5 0-4 .8-4.8 2.4" />
+    </Icon>
+  );
+}
+
+function LeafIcon() {
+  return (
+    <Icon className="h-5 w-5" stroke={COLORS.green}>
+      <path d="M6 18C6 10 12 6 19 5c-.5 7-4 13-13 13zM6 18c2-5 6-9 10-10" />
+    </Icon>
+  );
+}
+
+function Delta({ children, tone = "good" }) {
+  return <b className={tone === "bad" ? "text-[#e5484d]" : "text-[#16a34a]"}>{children}</b>;
+}
+
+function MetricHeader({ icon, title, centered = false }) {
+  return (
+    <div className={`flex min-w-0 items-center gap-2 ${centered ? "justify-center" : ""}`}>
+      <span className="inline-flex shrink-0">{icon}</span>
+      <span className="truncate text-[11px] font-medium text-[#4a5568]">{title}</span>
+    </div>
+  );
+}
+
+function AchievementRing() {
+  const data = [
+    { name: "Achieved", value: 92.27, color: COLORS.green },
+    { name: "Remaining", value: 7.73, color: "#e8ecf1" },
   ];
 
-  const renderChange = (card, withLabel) => (
-    <>
-      {card.direction === "down" && <ArrowDownIcon />}
-      {card.direction === "up" && <ArrowUpIcon />}
-      {card.direction === "none" ? "- " : " "}
-      {card.change}
-      {withLabel ? " vs LM" : ""}
-    </>
+  return (
+    <div className="relative h-[92px] w-[92px] shrink-0">
+      <PieChart width={92} height={92}>
+        <Pie
+          data={data}
+          dataKey="value"
+          cx="50%"
+          cy="50%"
+          innerRadius={36}
+          outerRadius={43}
+          startAngle={90}
+          endAngle={-270}
+          paddingAngle={0}
+          stroke="none"
+          cornerRadius={4}
+        >
+          {data.map((item) => (
+            <Cell key={item.name} fill={item.color} />
+          ))}
+        </Pie>
+      </PieChart>
+      <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[14px] font-extrabold text-[#22314e]">
+        92.27%
+      </span>
+    </div>
   );
+}
+
+function SelectControl({ value, options, onChange }) {
+  return (
+    <div className="relative shrink-0">
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="w-full appearance-none rounded-md border border-[#dfe4ee] bg-white py-[5px] pl-[10px] pr-7 text-[11px] font-medium text-[#22314e] outline-none focus:border-[#2478e4] focus:ring-1 focus:ring-[#2478e4]/20"
+      >
+        {options.map((option) => (
+          <option key={option}>{option}</option>
+        ))}
+      </select>
+      <svg
+        className="pointer-events-none absolute right-2 top-1/2 h-1.5 w-2 -translate-y-1/2 text-[#667788]"
+        viewBox="0 0 8 6"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d="M1 1l3 3 3-3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
+
+function PanelHeader({ title, right, unit }) {
+  return (
+    <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2">
+      <div className="flex min-w-0 items-center gap-1.5 truncate text-[13px] font-bold text-[#22314e]">
+        <span className="truncate">{title}</span>
+        <InfoIcon />
+      </div>
+      {right || (unit && <span className="shrink-0 text-[10px] font-medium text-[#8a94a6]">{unit}</span>)}
+    </div>
+  );
+}
+
+function Legend({ dashed = false, items = [
+  { label: "Actual Consumption (kWh)", color: COLORS.blue },
+  { label: "Target (kWh)", color: COLORS.green },
+] }) {
+  return (
+    <div className="mb-1 flex flex-wrap items-center gap-x-[18px] gap-y-1 pl-10">
+      {items.map((item, index) => (
+        <span key={item.label} className="flex items-center gap-1.5 whitespace-nowrap text-[10px] text-[#5b6b85]">
+          <span
+            className={`inline-block w-4 border-t-[2.5px] ${dashed && index === 1 ? "border-dashed" : ""}`}
+            style={{ borderColor: item.color }}
+          />
+          {item.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function ChartTooltip({ active, payload, label, valueFormatter = (value) => value }) {
+  if (!active || !payload?.length) return null;
 
   return (
-    <div className="h-dvh w-full overflow-hidden bg-[#f8fafc] p-2 sm:p-3 flex flex-col gap-2 sm:gap-3 text-slate-800 font-sans">
-      {/* Link to the Cost by Source page */}
-      <Link
-        to="/cost-by-source"
-        className="fixed top-3 right-3 z-50 inline-flex items-center gap-1 rounded-full bg-[#1e2a5e] text-white text-xs font-semibold px-3 py-1.5 shadow-md hover:bg-[#2a3a7a] transition-colors"
-      >
-        Cost by Source
-        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-        </svg>
-      </Link>
-      {/* Row 1: 6 KPI Cards */}
-      <section className="shrink-0">
-        <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
-          {cardsData.map((card, index) => (
-            <div
-              key={index}
-              className="bg-white rounded-lg sm:rounded-xl px-2 sm:px-3 py-1.5 sm:py-2.5 border border-slate-200/80 shadow-xs flex items-center justify-between gap-1.5"
-            >
-              {/* Compact layout (small screens): icon + stacked title/amount/change */}
-              <div className="flex items-center gap-1.5 min-w-0 sm:hidden">
-                <div
-                  className={`p-1.5 rounded-md flex items-center justify-center shrink-0 ${card.bgIcon}`}
-                >
-                  {card.icon}
-                </div>
-                <div className="min-w-0 leading-tight">
-                  <div className="text-[11px] text-slate-500 font-medium truncate">
-                    {card.title}
-                  </div>
-                  <div className="text-[13px] font-bold text-slate-900 truncate">
-                    {card.amount}
-                  </div>
-                  <div
-                    className={`text-[10px] font-semibold mt-px flex items-center gap-0.5 ${card.changeColor}`}
-                  >
-                    {renderChange(card, true)}
-                  </div>
-                </div>
-              </div>
-              {/* Standard layout (sm+): icon + title/amount with right-aligned change */}
-              <div className="hidden sm:flex items-center gap-2.5 min-w-0">
-                <div
-                  className={`p-2 rounded-lg flex items-center justify-center shrink-0 ${card.bgIcon}`}
-                >
-                  {card.icon}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs text-slate-500 font-medium leading-tight">
-                    {card.title}
-                  </div>
-                  <div className="text-base font-bold text-slate-900 truncate">
-                    {card.amount}
-                  </div>
-                </div>
-              </div>
-              <span
-                className={`hidden sm:inline-flex items-center gap-0.5 text-xs font-semibold shrink-0 ${card.changeColor}`}
-              >
-                {renderChange(card, false)}
-              </span>
-            </div>
-          ))}
+    <div className="rounded-md border border-white/10 bg-[#22314e]/95 px-2.5 py-2 text-[10px] text-white shadow-xl">
+      <div className="mb-1 border-b border-white/10 pb-1 font-semibold text-slate-200">{label}</div>
+      {payload.map((entry) => (
+        <div key={entry.dataKey} className="flex items-center gap-2 py-0.5">
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: entry.color || entry.fill }} />
+          <span className="text-slate-300">{entry.name || entry.dataKey}</span>
+          <strong className="ml-auto pl-2 font-semibold text-white">
+            {valueFormatter(entry.value, entry.payload)}
+          </strong>
         </div>
-      </section>
-
-      {/* Row 2: Main Chart (Left) & Summary Card (Right) */}
-      <section className="flex-[3] min-h-0">
-        <div className="h-full grid grid-cols-7 sm:grid-cols-12 gap-2 sm:gap-3">
-          {/* Chart Container */}
-          <div className="col-span-4 sm:col-span-8 xl:col-span-9 bg-white rounded-xl border border-slate-200/80 shadow-xs p-2 sm:p-4 flex flex-col min-h-0">
-            {/* Header Controls */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-1.5 sm:mb-3">
-              <h2 className="text-sm sm:text-base font-bold text-slate-800 truncate">
-                Total Cost Trend (Daily)
-              </h2>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
-                  {["Daily", "Weekly", "Monthly"].map((tf) => (
-                    <button
-                      key={tf}
-                      onClick={() => setTimeframe(tf)}
-                      className={`px-2.5 sm:px-3 py-1 sm:py-1 text-[11px] sm:text-xs font-medium rounded-md transition-all ${
-                        timeframe === tf
-                          ? "bg-white text-blue-600 shadow-xs border border-slate-200/60"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      {tf}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  className="p-1 sm:p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors"
-                  title="Expand"
-                >
-                  <ExpandIcon />
-                </button>
-              </div>
-            </div>
-
-            {/* Sub-header Legend */}
-            <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5 sm:mb-3 text-[10px] sm:text-xs">
-              <span className="font-semibold text-slate-600">PKR (M)</span>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                <div className="flex items-center gap-1">
-                  <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#0078d4] inline-block"></span>
-                  <span className="text-slate-600">This Month</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#16a34a] inline-block"></span>
-                  <span className="text-slate-600">Last Month</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#9333ea] inline-block"></span>
-                  <span className="text-slate-600">Last Year</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Line Chart */}
-            <div className="w-full flex-1 min-h-[80px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={dailyData}
-                  margin={{ top: 8, right: 12, left: -15, bottom: 0 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="#e2e8f0"
-                  />
-                  <XAxis
-                    dataKey="day"
-                    tick={{ fontSize: 11, fill: "#64748b" }}
-                    tickLine={false}
-                    axisLine={{ stroke: "#cbd5e1" }}
-                    interval={4}
-                  />
-                  <YAxis
-                    domain={[0, 2.5]}
-                    ticks={[0, 0.5, 1.0, 1.5, 2.0, 2.5]}
-                    tickFormatter={(v) => `${v.toFixed(1)}M`}
-                    tick={{ fontSize: 11, fill: "#64748b" }}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Tooltip content={<CustomTooltip payload={dailyData} />} />
-                  <Line
-                    type="monotone"
-                    dataKey="thisMonth"
-                    stroke="#0078d4"
-                    strokeWidth={2}
-                    dot={{ r: 2.5, fill: "#0078d4", stroke: "#ffffff", strokeWidth: 1 }}
-                    activeDot={{ r: 4.5, strokeWidth: 2 }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="lastMonth"
-                    stroke="#16a34a"
-                    strokeWidth={2}
-                    dot={{ r: 2.5, fill: "#16a34a", stroke: "#ffffff", strokeWidth: 1 }}
-                    activeDot={{ r: 4.5, strokeWidth: 2 }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="lastYear"
-                    stroke="#9333ea"
-                    strokeWidth={2}
-                    dot={{ r: 2.5, fill: "#9333ea", stroke: "#ffffff", strokeWidth: 1 }}
-                    activeDot={{ r: 4.5, strokeWidth: 2 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* Summary (MTD) Sidebar Card */}
-          <div className="col-span-3 sm:col-span-4 xl:col-span-3 bg-white rounded-xl border border-slate-200/80 shadow-xs p-2 sm:p-4 flex flex-col min-h-0 overflow-hidden">
-            <div className="flex-1 min-h-0 overflow-auto">
-              <h2 className="text-sm sm:text-base font-bold text-slate-800 mb-1.5 sm:mb-3 border-b border-slate-100 pb-1.5 sm:pb-3">
-                Summary (MTD)
-              </h2>
-
-              <div className="space-y-2 sm:space-y-3.5">
-                <div className="flex items-center justify-between text-xs sm:text-sm">
-                  <span className="text-slate-500 font-medium">Total Cost</span>
-                  <span className="font-bold text-slate-900">PKR 24.68 M</span>
-                </div>
-
-                <div className="flex items-center justify-between text-xs sm:text-sm">
-                  <span className="text-slate-500 font-medium">
-                    Highest Day
-                  </span>
-                  <div className="text-right">
-                    <div className="font-bold text-slate-900">PKR 1.42 M</div>
-                    <div className="text-[10px] sm:text-xs text-slate-400 font-normal">
-                      28 May 2025
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-xs sm:text-sm">
-                  <span className="text-slate-500 font-medium">Lowest Day</span>
-                  <div className="text-right">
-                    <div className="font-bold text-slate-900">PKR 0.61 M</div>
-                    <div className="text-[10px] sm:text-xs text-slate-400 font-normal">
-                      04 May 2025
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-xs sm:text-sm">
-                  <span className="text-slate-500 font-medium">
-                    Daily Average
-                  </span>
-                  <span className="font-bold text-slate-900">PKR 0.80 M</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Highlighted Footer Badge */}
-            <div className="mt-1.5 sm:mt-3 pt-1.5 sm:pt-3 border-t border-slate-100 shrink-0">
-              <div className="bg-emerald-50 border border-emerald-200/80 rounded-lg sm:rounded-xl p-1.5 sm:p-3 flex items-center justify-between gap-1">
-                <span className="text-[11px] sm:text-xs font-medium text-slate-700">
-                  vs Last Month
-                </span>
-                <span className="inline-flex items-center gap-1 bg-emerald-100/90 text-emerald-700 font-semibold px-2 sm:px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs whitespace-nowrap">
-                  <ArrowDownIcon /> 2.31%
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Row 3: 4 Charts Grid */}
-      <section className="shrink-0">
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
-          {/* 1. Cost Trend by Category (MTD) */}
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1 sm:p-3 flex flex-col justify-between min-h-0">
-            <div>
-              <h3 className="text-[11px] sm:text-[13px] font-bold text-slate-800 mb-0.5 sm:mb-1 truncate">
-                Cost Trend by Category (MTD)
-              </h3>
-              <div className="flex items-center justify-between text-[10px] sm:text-xs text-slate-500 mb-0 sm:mb-1.5">
-                <span className="font-medium text-slate-500">PKR (M)</span>
-                <div className="flex items-center gap-1.5 text-[9px] sm:text-[11px]">
-                  <span className="flex items-center gap-0.5">
-                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-xs bg-[#0066FF] inline-block"></span>
-                    Energy
-                  </span>
-                  <span className="flex items-center gap-0.5">
-                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-xs bg-[#FF8800] inline-block"></span>
-                    Demand
-                  </span>
-                  <span className="flex items-center gap-0.5">
-                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-xs bg-[#10b981] inline-block"></span>
-                    Other
-                  </span>
-                </div>
-              </div>
-              <div className="w-full h-[55px] sm:h-[88px] xl:h-[120px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={section3Data}
-                    margin={{ top: 4, right: 4, left: -25, bottom: 0 }}
-                  >
-                    <XAxis
-                      dataKey="day"
-                      ticks={smallXAxisTicks}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
-                      tickLine={false}
-                      axisLine={{ stroke: "#cbd5e1" }}
-                    />
-                    <YAxis
-                      domain={[0, 25]}
-                      ticks={[0, 5, 10, 15, 20, 25]}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <Tooltip content={<SmallChartTooltip />} />
-                    <Area
-                      type="monotone"
-                      dataKey="energyCost"
-                      name="Energy Cost"
-                      stackId="1"
-                      stroke="#0066FF"
-                      fill="#0066FF"
-                      fillOpacity={1}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="demandCost"
-                      name="Demand Cost"
-                      stackId="1"
-                      stroke="#FF8800"
-                      fill="#FF8800"
-                      fillOpacity={1}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="otherCharges"
-                      name="Other Charges"
-                      stackId="1"
-                      stroke="#10b981"
-                      fill="#10b981"
-                      fillOpacity={1}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-
-          {/* 2. Cost Trend by Source (MTD) */}
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1 sm:p-3 flex flex-col justify-between min-h-0">
-            <div>
-              <h3 className="text-[11px] sm:text-[13px] font-bold text-slate-800 mb-0.5 sm:mb-1 truncate">
-                Cost Trend by Source (MTD)
-              </h3>
-              <div className="flex items-center justify-between text-[10px] sm:text-xs text-slate-500 mb-0 sm:mb-1.5">
-                <span className="font-medium text-slate-500">PKR (M)</span>
-                <div className="flex items-center gap-1.5 text-[9px] sm:text-[11px]">
-                  <span className="flex items-center gap-0.5">
-                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-xs bg-[#0066FF] inline-block"></span>
-                    Grid
-                  </span>
-                  <span className="flex items-center gap-0.5">
-                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-xs bg-[#10b981] inline-block"></span>
-                    Solar
-                  </span>
-                  <span className="flex items-center gap-0.5">
-                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-xs bg-[#FF8800] inline-block"></span>
-                    Gen
-                  </span>
-                </div>
-              </div>
-              <div className="w-full h-[55px] sm:h-[88px] xl:h-[120px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={section3Data}
-                    margin={{ top: 4, right: 4, left: -25, bottom: 0 }}
-                  >
-                    <XAxis
-                      dataKey="day"
-                      ticks={smallXAxisTicks}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
-                      tickLine={false}
-                      axisLine={{ stroke: "#cbd5e1" }}
-                    />
-                    <YAxis
-                      domain={[0, 25]}
-                      ticks={[0, 5, 10, 15, 20, 25]}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <Tooltip content={<SmallChartTooltip />} />
-                    <Area
-                      type="monotone"
-                      dataKey="grid"
-                      name="Grid"
-                      stackId="1"
-                      stroke="#0066FF"
-                      fill="#0066FF"
-                      fillOpacity={1}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="solar"
-                      name="Solar"
-                      stackId="1"
-                      stroke="#10b981"
-                      fill="#10b981"
-                      fillOpacity={1}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="generator"
-                      name="Generator"
-                      stackId="1"
-                      stroke="#FF8800"
-                      fill="#FF8800"
-                      fillOpacity={1}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-
-          {/* 3. Cost Trend by Area (MTD) */}
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1 sm:p-3 flex flex-col justify-between min-h-0">
-            <div>
-              <h3 className="text-[11px] sm:text-[13px] font-bold text-slate-800 mb-0.5 sm:mb-1 truncate">
-                Cost Trend by Area (MTD)
-              </h3>
-              <div className="flex items-center justify-between text-[10px] sm:text-xs text-slate-500 mb-0 sm:mb-1.5">
-                <span className="font-medium text-slate-500">PKR (M)</span>
-                <div className="flex items-center gap-1.5 text-[9px] sm:text-[11px]">
-                  <span className="flex items-center gap-0.5">
-                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-xs bg-[#0066FF] inline-block"></span>
-                    Prod
-                  </span>
-                  <span className="flex items-center gap-0.5">
-                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-xs bg-[#10b981] inline-block"></span>
-                    Util
-                  </span>
-                  <span className="flex items-center gap-0.5">
-                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-xs bg-[#8b5cf6] inline-block"></span>
-                    HVAC
-                  </span>
-                  <span className="flex items-center gap-0.5">
-                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-xs bg-[#ec4899] inline-block"></span>
-                    Oth
-                  </span>
-                </div>
-              </div>
-              <div className="w-full h-[55px] sm:h-[88px] xl:h-[120px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={section3Data}
-                    margin={{ top: 4, right: 4, left: -25, bottom: 0 }}
-                  >
-                    <XAxis
-                      dataKey="day"
-                      ticks={smallXAxisTicks}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
-                      tickLine={false}
-                      axisLine={{ stroke: "#cbd5e1" }}
-                    />
-                    <YAxis
-                      domain={[0, 25]}
-                      ticks={[0, 5, 10, 15, 20, 25]}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <Tooltip content={<SmallChartTooltip />} />
-                    <Area
-                      type="monotone"
-                      dataKey="production"
-                      name="Production"
-                      stackId="1"
-                      stroke="#0066FF"
-                      fill="#0066FF"
-                      fillOpacity={1}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="utilities"
-                      name="Utilities"
-                      stackId="1"
-                      stroke="#10b981"
-                      fill="#10b981"
-                      fillOpacity={1}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="hvac"
-                      name="HVAC"
-                      stackId="1"
-                      stroke="#8b5cf6"
-                      fill="#8b5cf6"
-                      fillOpacity={1}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="others"
-                      name="Others"
-                      stackId="1"
-                      stroke="#ec4899"
-                      fill="#ec4899"
-                      fillOpacity={1}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-
-          {/* 4. Avg Cost per kWh Trend */}
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs p-1 sm:p-3 flex flex-col justify-between min-h-0">
-            <div>
-              <h3 className="text-[11px] sm:text-[13px] font-bold text-slate-800 mb-0.5 sm:mb-1 truncate">
-                Avg Cost per kWh Trend
-              </h3>
-              <div className="flex items-center justify-between text-[10px] sm:text-xs text-slate-500 mb-0 sm:mb-1.5">
-                <span className="font-medium text-slate-500">PKR / kWh</span>
-              </div>
-              <div className="w-full h-[55px] sm:h-[88px] xl:h-[120px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart
-                    data={section3Data}
-                    margin={{ top: 4, right: 4, left: -25, bottom: 0 }}
-                  >
-                    <XAxis
-                      dataKey="day"
-                      ticks={smallXAxisTicks}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
-                      tickLine={false}
-                      axisLine={{ stroke: "#cbd5e1" }}
-                    />
-                    <YAxis
-                      domain={[10, 24]}
-                      ticks={[10, 12, 14, 16, 18, 20, 22, 24]}
-                      tick={{ fontSize: 9, fill: "#64748b" }}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <Tooltip content={<SmallChartTooltip />} />
-                    <Line
-                      type="monotone"
-                      dataKey="avgCostKwh"
-                      name="Avg Cost"
-                      stroke="#0078d4"
-                      strokeWidth={1.5}
-                      dot={{ r: 2, fill: "#0078d4", stroke: "#0078d4" }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-            <div className="mt-1 pt-1 border-t border-slate-100 flex items-center justify-between text-[10px] sm:text-xs">
-              <span className="text-slate-500">
-                Avg <strong className="text-slate-900 ml-0.5">19.82</strong>
-              </span>
-              <span className="text-slate-500 flex items-center gap-1">
-                vs LM{" "}
-                <span className="text-emerald-600 font-semibold">
-                  <ArrowDownIcon /> 1.18%
-                </span>
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Row 4: Daily Cost Summary & Cost Insights */}
-      <section className="flex-[3] min-h-0">
-        <div className="h-full grid grid-cols-7 lg:grid-cols-12 gap-2 sm:gap-3">
-          {/* Left: Daily Cost Summary */}
-          <div className="col-span-4 lg:col-span-7 bg-white rounded-xl border border-slate-200/80 shadow-xs p-2 sm:p-4 flex flex-col min-h-0">
-            <h2 className="text-sm sm:text-base font-bold text-slate-800 mb-1 sm:mb-3 shrink-0">
-              Daily Cost Summary (PKR)
-            </h2>
-            <div className="flex-1 min-h-0 overflow-auto">
-              <table className="w-full text-xs sm:text-sm text-left">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-1 sm:py-2.5 font-medium whitespace-nowrap">Date</th>
-                    <th className="py-1 sm:py-2.5 font-medium text-right whitespace-nowrap">
-                      Energy
-                    </th>
-                    <th className="py-1 sm:py-2.5 font-medium text-right whitespace-nowrap">
-                      Demand
-                    </th>
-                    <th className="py-1 sm:py-2.5 font-medium text-right whitespace-nowrap">
-                      Other
-                    </th>
-                    <th className="py-1 sm:py-2.5 font-medium text-right whitespace-nowrap">
-                      Total
-                    </th>
-                    <th className="py-1 sm:py-2.5 font-medium text-right whitespace-nowrap">
-                      vs LM
-                    </th>
-                    <th className="py-1 sm:py-2.5 font-medium text-right whitespace-nowrap">
-                      vs LY
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b border-slate-100 text-slate-700 hover:bg-slate-50">
-                    <td className="py-1 sm:py-1.5 whitespace-nowrap">01 May</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">687,250</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">74,320</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">0</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">761,570</td>
-                    <td className="py-1 sm:py-1.5 text-right text-emerald-600 font-medium whitespace-nowrap">
-                      <ArrowDownIcon /> -2.15%
-                    </td>
-                    <td className="py-1 sm:py-1.5 text-right text-red-500 font-medium whitespace-nowrap">
-                      <ArrowUpIcon /> +8.62%
-                    </td>
-                  </tr>
-                  <tr className="border-b border-slate-100 text-slate-700 hover:bg-slate-50">
-                    <td className="py-1 sm:py-1.5 whitespace-nowrap">02 May</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">698,140</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">76,880</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">0</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">775,020</td>
-                    <td className="py-1 sm:py-1.5 text-right text-emerald-600 font-medium whitespace-nowrap">
-                      <ArrowDownIcon /> -1.48%
-                    </td>
-                    <td className="py-1 sm:py-1.5 text-right text-red-500 font-medium whitespace-nowrap">
-                      <ArrowDownIcon /> -7.91%
-                    </td>
-                  </tr>
-                  <tr className="border-b border-slate-100 text-slate-700 hover:bg-slate-50">
-                    <td className="py-1 sm:py-1.5 whitespace-nowrap">03 May</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">642,310</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">71,250</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">0</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">713,560</td>
-                    <td className="py-1 sm:py-1.5 text-right text-emerald-600 font-medium whitespace-nowrap">
-                      <ArrowDownIcon /> -3.22%
-                    </td>
-                    <td className="py-1 sm:py-1.5 text-right text-red-500 font-medium whitespace-nowrap">
-                      <ArrowUpIcon /> +6.33%
-                    </td>
-                  </tr>
-                  <tr className="border-b border-slate-100 text-slate-400">
-                    <td className="py-1 sm:py-2 text-center" colSpan={7}>
-                      ...
-                    </td>
-                  </tr>
-                  <tr className="border-b border-slate-100 text-slate-700 hover:bg-slate-50">
-                    <td className="py-1 sm:py-1.5 whitespace-nowrap">31 May</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">912,870</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">94,560</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">0</td>
-                    <td className="py-1 sm:py-1.5 text-right whitespace-nowrap">1,007,430</td>
-                    <td className="py-1 sm:py-1.5 text-right text-emerald-600 font-medium whitespace-nowrap">
-                      <ArrowDownIcon /> -1.26%
-                    </td>
-                    <td className="py-1 sm:py-1.5 text-right text-red-500 font-medium whitespace-nowrap">
-                      <ArrowUpIcon /> +9.18%
-                    </td>
-                  </tr>
-                  <tr className="font-bold text-emerald-600">
-                    <td className="py-1.5 sm:py-2 whitespace-nowrap">Total (MTD)</td>
-                    <td className="py-1.5 sm:py-2 text-right whitespace-nowrap">22,137,850</td>
-                    <td className="py-1.5 sm:py-2 text-right whitespace-nowrap">2,543,680</td>
-                    <td className="py-1.5 sm:py-2 text-right whitespace-nowrap">0</td>
-                    <td className="py-1.5 sm:py-2 text-right whitespace-nowrap">24,681,530</td>
-                    <td className="py-1.5 sm:py-2 text-right whitespace-nowrap"><ArrowDownIcon /> -2.31%</td>
-                    <td className="py-0.5 sm:py-2.5 text-right text-red-500 whitespace-nowrap"><ArrowUpIcon /> 7.45%</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Right: Cost Insights */}
-          <div className="col-span-3 lg:col-span-5 bg-white rounded-xl border border-slate-200/80 shadow-xs p-2 sm:p-4 flex flex-col min-h-0 overflow-hidden">
-            <h2 className="text-sm sm:text-base font-bold text-slate-800 mb-1.5 sm:mb-3 shrink-0">
-              Cost Insights
-            </h2>
-            <div className="flex-1 min-h-0 flex flex-row gap-2 sm:gap-4 overflow-auto">
-              {/* Insights List */}
-              <div className="flex-1 min-w-0 space-y-1.5 sm:space-y-3">
-                <div className="flex items-start gap-1.5 sm:gap-2.5">
-                  <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-blue-100 flex items-center justify-center shrink-0 mt-0.5">
-                    <TrendUpIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600" />
-                  </div>
-                  <div>
-                    <p className="text-[11px] sm:text-sm text-slate-800">
-                      <span className="font-semibold">
-                        Total cost decreased by 2.31%
-                      </span>{" "}
-                      vs last month.
-                    </p>
-                    <p className="hidden sm:block text-[10px] sm:text-xs text-slate-500 mt-0.5">
-                      Good cost control and efficient energy usage.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-1.5 sm:gap-2.5">
-                  <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-emerald-100 flex items-center justify-center shrink-0 mt-0.5">
-                    <LightningIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600" />
-                  </div>
-                  <div>
-                    <p className="text-[11px] sm:text-sm text-slate-800">
-                      <span className="font-semibold">
-                        Energy cost decreased by 2.41%
-                      </span>{" "}
-                      vs last month.
-                    </p>
-                    <p className="hidden sm:block text-[10px] sm:text-xs text-slate-500 mt-0.5">
-                      Lower consumption and improved tariff management.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-1.5 sm:gap-2.5">
-                  <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-orange-100 flex items-center justify-center shrink-0 mt-0.5">
-                    <GaugeIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-600" />
-                  </div>
-                  <div>
-                    <p className="text-[11px] sm:text-sm text-slate-800">
-                      <span className="font-semibold">
-                        Demand cost decreased by 1.58%
-                      </span>{" "}
-                      vs last month.
-                    </p>
-                    <p className="hidden sm:block text-[10px] sm:text-xs text-slate-500 mt-0.5">
-                      Peak demand well managed within limits.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-1.5 sm:gap-2.5">
-                  <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-purple-100 flex items-center justify-center shrink-0 mt-0.5">
-                    <DocumentIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-600" />
-                  </div>
-                  <div>
-                    <p className="text-[11px] sm:text-sm text-slate-800">
-                      <span className="font-semibold">
-                        Avg cost per kWh improved by 1.18%.
-                      </span>
-                    </p>
-                    <p className="hidden sm:block text-[10px] sm:text-xs text-slate-500 mt-0.5">
-                      Better efficiency and optimized operations.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Total Savings Card */}
-              <div className="hidden sm:flex w-28 sm:w-44 shrink-0 flex-col gap-1.5 sm:gap-3 sm:border-l border-slate-100 sm:pl-3">
-                <div className="bg-emerald-50 rounded-lg sm:rounded-xl p-1.5 sm:p-3 border border-emerald-100/50">
-                  <div className="flex items-center gap-1 sm:gap-1.5 mb-0.5">
-                    <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
-                      <svg
-                        className="w-2.5 h-2.5 sm:w-3 sm:h-3"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
-                    </div>
-                    <span className="text-[10px] sm:text-xs font-semibold text-emerald-800">
-                      Total Savings (MTD)
-                    </span>
-                  </div>
-                  <div className="text-[13px] sm:text-lg font-bold text-slate-900 mb-0.5">
-                    PKR 0.58 M
-                  </div>
-                  <div className="text-[9px] sm:text-xs font-medium text-emerald-600">
-                    2.31% vs Last Month
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-[10px] sm:text-xs py-1 sm:py-2 border-b border-slate-100">
-                  <span className="text-slate-500">vs LM</span>
-                  <div className="text-right">
-                    <span className="text-emerald-600 font-semibold block">
-                      <ArrowDownIcon /> 2.31%
-                    </span>
-                    <span className="text-slate-400 text-[9px] sm:text-[11px]">
-                      PKR -0.58 M
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-[10px] sm:text-xs py-1 sm:py-2">
-                  <span className="text-slate-500">vs LY</span>
-                  <div className="text-right">
-                    <span className="text-red-500 font-semibold block">
-                      <ArrowUpIcon /> 7.45%
-                    </span>
-                    <span className="text-slate-400 text-[9px] sm:text-[11px]">
-                      PKR 1.72 M
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      ))}
     </div>
+  );
+}
+
+function formatCompact(value) {
+  if (value === 0) return "0";
+  if (value >= 1000000) return `${(value / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
+  return `${Math.round(value / 1000)}K`;
+}
+
+function formatFull(value) {
+  return Number(value).toLocaleString("en-US");
+}
+
+function ConsumptionChart({ mode }) {
+  const data = useMemo(() => {
+    if (mode === "Daily") {
+      return DAILY_VALUES.map((value, index) => ({ day: index + 1, actual: value * 1000 }));
+    }
+
+    if (mode === "Weekly") {
+      return Array.from({ length: 5 }, (_, week) => ({
+        label: `Week ${week + 1}`,
+        actual: DAILY_VALUES.slice(week * 7, week * 7 + 7).reduce((sum, value) => sum + value, 0) * 1000,
+      }));
+    }
+
+    return [{ label: "May", actual: 1245680 }];
+  }, [mode]);
+
+  const daily = mode === "Daily";
+  const max = daily ? 100000 : mode === "Weekly" ? 600000 : 1500000;
+  const ticks = daily ? [0, 20000, 40000, 60000, 80000, 100000] : mode === "Weekly" ? [0, 150000, 300000, 450000, 600000] : [0, 300000, 600000, 900000, 1200000, 1500000];
+
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <ComposedChart data={data} margin={{ top: 10, right: 8, left: 4, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke={COLORS.grid} />
+        <XAxis
+          dataKey={daily ? "day" : "label"}
+          type={daily ? "number" : "category"}
+          domain={daily ? [1, 31] : undefined}
+          ticks={daily ? X_TICKS.map((tick) => tick.day) : undefined}
+          tickFormatter={(value) => (daily ? X_TICKS.find((tick) => tick.day === value)?.label ?? "" : value)}
+          tickLine={false}
+          axisLine={false}
+          tick={{ fontSize: 9, fill: COLORS.gray }}
+          interval={0}
+        />
+        <YAxis
+          domain={[0, max]}
+          ticks={ticks}
+          tickFormatter={formatCompact}
+          tickLine={false}
+          axisLine={false}
+          tick={{ fontSize: 9, fill: COLORS.gray }}
+          width={38}
+        />
+        <Tooltip
+          content={
+            <ChartTooltip
+              valueFormatter={(value) => `${formatFull(value)} kWh`}
+            />
+          }
+          cursor={{ fill: "rgba(34,49,78,0.04)" }}
+        />
+        <Bar dataKey="actual" name="Actual Consumption" fill={COLORS.blue} radius={[2, 2, 0, 0]} maxBarSize={26} />
+        {daily && (
+          <ReferenceLine
+            y={80000}
+            stroke={COLORS.green}
+            strokeWidth={1.8}
+            strokeDasharray="6 4"
+          />
+        )}
+      </ComposedChart>
+    </ResponsiveContainer>
+  );
+}
+
+function CumulativeChart({ mode }) {
+  const data = useMemo(() => {
+    const total = DAILY_VALUES.reduce((sum, value) => sum + value, 0);
+    const scale = 1245680 / (total * 1000);
+    const target = mode === "MTD" ? 1350000 : 1310000;
+
+    return DAILY_VALUES.map((value, index) => {
+      const actual = DAILY_VALUES.slice(0, index + 1).reduce((sum, dailyValue) => sum + dailyValue * 1000 * scale, 0);
+      return {
+        day: index + 1,
+        actual: Math.round(actual),
+        target: Math.round((target * index) / 30),
+      };
+    });
+  }, [mode]);
+
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <AreaChart data={data} margin={{ top: 10, right: 8, left: 5, bottom: 0 }}>
+        <defs>
+          <linearGradient id="cumulative-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={COLORS.blue} stopOpacity={0.2} />
+            <stop offset="100%" stopColor={COLORS.blue} stopOpacity={0.02} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid vertical={false} stroke={COLORS.grid} />
+        <XAxis
+          dataKey="day"
+          type="number"
+          domain={[1, 31]}
+          ticks={X_TICKS.map((tick) => tick.day)}
+          tickFormatter={(value) => X_TICKS.find((tick) => tick.day === value)?.label ?? ""}
+          tickLine={false}
+          axisLine={false}
+          tick={{ fontSize: 9, fill: COLORS.gray }}
+          interval={0}
+        />
+        <YAxis
+          domain={[0, 1500000]}
+          ticks={[0, 300000, 600000, 900000, 1200000, 1500000]}
+          tickFormatter={formatCompact}
+          tickLine={false}
+          axisLine={false}
+          tick={{ fontSize: 9, fill: COLORS.gray }}
+          width={40}
+        />
+        <Tooltip
+          content={
+            <ChartTooltip
+              valueFormatter={(value) => `${formatFull(value)} kWh`}
+            />
+          }
+          cursor={{ stroke: "#cbd5e1", strokeDasharray: "3 3" }}
+        />
+        <Area
+          type="monotone"
+          dataKey="actual"
+          name="Actual Cumulative"
+          stroke={COLORS.blue}
+          strokeWidth={1.8}
+          fill="url(#cumulative-fill)"
+          dot={{ r: 2.2, fill: COLORS.blue, stroke: COLORS.blue }}
+          activeDot={{ r: 4 }}
+        />
+        <Line
+          type="linear"
+          dataKey="target"
+          name="Target Cumulative"
+          stroke={COLORS.green}
+          strokeWidth={1.8}
+          strokeDasharray="6 4"
+          dot={false}
+        />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}
+
+function SourceDonut({ data = SOURCE_DATA, total = "1,245,680", unit = "kWh" }) {
+  return (
+    <div className="relative h-[170px] w-[170px] shrink-0">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            data={data}
+            dataKey="value"
+            nameKey="name"
+            cx="50%"
+            cy="50%"
+            innerRadius={54}
+            outerRadius={84}
+            paddingAngle={3}
+            stroke="none"
+          >
+            {data.map((item) => (
+              <Cell key={item.name} fill={item.color} />
+            ))}
+          </Pie>
+          <Tooltip
+            content={
+              <ChartTooltip
+                valueFormatter={(value, payload) => `${payload?.pct ?? value}% · ${formatFull(payload?.value ?? value)} kWh`}
+              />
+            }
+          />
+        </PieChart>
+      </ResponsiveContainer>
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+        <span className="text-[14px] font-extrabold leading-tight text-[#22314e]">{total}</span>
+        <span className="text-[9px] font-semibold leading-tight text-[#8a94a6]">{unit}</span>
+      </div>
+    </div>
+  );
+}
+
+function SourceLegend() {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col justify-center gap-[14px]">
+      {SOURCE_DATA.map((source) => (
+        <div key={source.name} className="flex items-start gap-2">
+          <span className="mt-0.5 h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: source.color }} />
+          <span className="min-w-0 flex-1 whitespace-nowrap text-[11px] font-medium text-[#3c4763]">{source.name}</span>
+          <span className="text-right">
+            <span className="block text-[11px] font-bold text-[#22314e]">{source.pct.toFixed(2)}%</span>
+            <span className="mt-px block whitespace-nowrap text-[9.5px] text-[#8a94a6]">{formatFull(source.value)} kWh</span>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AreaChartByArea() {
+  const data = AREA_DATA.map((area) => ({
+    ...area,
+    display: `${formatFull(area.value)}  ${area.pct}`,
+  }));
+
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <BarChart
+        data={data}
+        layout="vertical"
+        margin={{ top: 4, right: 4, left: 0, bottom: 18 }}
+      >
+        <CartesianGrid horizontal={false} stroke={COLORS.grid} />
+        <XAxis
+          type="number"
+          domain={[0, 800000]}
+          ticks={[0, 200000, 400000, 600000, 800000]}
+          tickFormatter={formatCompact}
+          tickLine={false}
+          axisLine={false}
+          tick={{ fontSize: 9, fill: COLORS.gray }}
+        />
+        <YAxis
+          type="category"
+          dataKey="name"
+          width={72}
+          tickLine={false}
+          axisLine={false}
+          tick={{ fontSize: 10, fill: "#4a5568" }}
+        />
+        <Tooltip
+          content={<ChartTooltip valueFormatter={(value, payload) => `${formatFull(value)} kWh · ${payload?.pct}`} />}
+          cursor={{ fill: "rgba(34,49,78,0.04)" }}
+        />
+        <Bar dataKey="value" name="Energy" radius={[0, 3, 3, 0]} maxBarSize={24}>
+          {data.map((area) => (
+            <Cell key={area.name} fill={area.color} />
+          ))}
+          <LabelList dataKey="display" position="right" fill={COLORS.navy} style={{ fontSize: 9.5, fontWeight: 600 }} />
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+function ProgressBar({ value, color }) {
+  return (
+    <span className="h-[5px] w-[92px] shrink-0 overflow-hidden rounded-full bg-[#edf0f4]">
+      <span className="block h-full rounded-full" style={{ width: `${value}%`, backgroundColor: color }} />
+    </span>
+  );
+}
+
+function AchievementTable() {
+  return (
+    <div className="min-h-0 flex-1 overflow-x-auto">
+      <table className="w-full border-collapse text-[10.5px] text-[#22314e]">
+        <thead>
+          <tr>
+            <th className="bg-[#f5f7fa] px-2 py-[7px] text-left text-[10px] font-semibold text-[#61708b]">Area</th>
+            <th className="bg-[#f5f7fa] px-2 py-[7px] text-right text-[10px] font-semibold text-[#61708b]">Actual (kWh)</th>
+            <th className="bg-[#f5f7fa] px-2 py-[7px] text-right text-[10px] font-semibold text-[#61708b]">Target (kWh)</th>
+            <th className="bg-[#f5f7fa] px-2 py-[7px] text-left text-[10px] font-semibold text-[#61708b]">Achievement</th>
+          </tr>
+        </thead>
+        <tbody>
+          {AREA_ACHIEVEMENT.map((row) => (
+            <tr key={row.area}>
+              <td className="whitespace-nowrap border-b border-[#eef1f6] px-2 py-[7px] font-medium">{row.area}</td>
+              <td className="whitespace-nowrap border-b border-[#eef1f6] px-2 py-[7px] text-right font-medium">{row.actual}</td>
+              <td className="whitespace-nowrap border-b border-[#eef1f6] px-2 py-[7px] text-right font-medium">{row.target}</td>
+              <td className="border-b border-[#eef1f6] px-2 py-[7px]">
+                <div className="flex items-center gap-2">
+                  <span className="w-12 font-semibold">{row.achievement.toFixed(2)}%</span>
+                  <ProgressBar value={row.achievement} color={row.achievement < 80 ? COLORS.orange : COLORS.green} />
+                </div>
+              </td>
+            </tr>
+          ))}
+          <tr>
+            <td className="border-t border-[#e2e7ef] px-2 py-[7px] font-bold">Total</td>
+            <td className="border-t border-[#e2e7ef] px-2 py-[7px] text-right font-bold">1,245,680</td>
+            <td className="border-t border-[#e2e7ef] px-2 py-[7px] text-right font-bold">1,350,000</td>
+            <td className="border-t border-[#e2e7ef] px-2 py-[7px] font-bold">92.27%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function MetricCard({ icon, title, value, unit, target, delta, tone = "good" }) {
+  return (
+    <div className="min-w-0 rounded-lg border border-[#e6e9ef] bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+      <MetricHeader icon={icon} title={title} />
+      <div className="mt-1.5 whitespace-nowrap text-[16px] font-bold text-[#22314e]">
+        {value} {unit && <small className="text-[10px] font-semibold text-[#4a5568]">{unit}</small>}
+      </div>
+      <div className="mt-auto flex items-center justify-between gap-1 pt-2 text-[10px] text-[#8a94a6]">
+        <span className="truncate">{target}</span>
+        <Delta tone={tone}>{delta}</Delta>
+      </div>
+    </div>
+  );
+}
+
+function useStageLayout() {
+  const readLayout = () => {
+    if (typeof window === "undefined") return { compact: false, scale: 1 };
+    const compact = window.innerWidth < 1100;
+    return {
+      compact,
+      scale: compact ? 1 : Math.min(window.innerWidth / 1275, window.innerHeight / 936),
+    };
+  };
+
+  const [layout, setLayout] = useState(readLayout);
+
+  useEffect(() => {
+    const onResize = () => setLayout(readLayout());
+    window.addEventListener("resize", onResize);
+    onResize();
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  return layout;
+}
+
+function App() {
+  const { compact, scale } = useStageLayout();
+  const [barMode, setBarMode] = useState("Daily");
+  const [cumulativeMode, setCumulativeMode] = useState("MTD");
+  const [toastVisible, setToastVisible] = useState(false);
+
+  const stageClass = compact
+    ? "mx-auto flex min-h-screen w-full max-w-[1275px] flex-col gap-[10px] bg-[#f0f2f5] p-2"
+    : "fixed left-1/2 top-1/2 flex h-[936px] w-[1275px] flex-col gap-[10px] bg-[#f0f2f5] p-2";
+  const row1Class = compact
+    ? "grid shrink-0 grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-[10px]"
+    : "grid h-[140px] shrink-0 grid-cols-6 gap-[10px]";
+  const row2Class = compact
+    ? "grid shrink-0 grid-cols-1 gap-[10px]"
+    : "grid h-[285px] shrink-0 grid-cols-[45fr_55fr] gap-[10px]";
+  const row3Class = compact
+    ? "grid shrink-0 grid-cols-1 gap-[10px]"
+    : "grid h-[255px] shrink-0 grid-cols-[29fr_31fr_40fr] gap-[10px]";
+  const chartCardClass = compact ? "h-[300px]" : "";
+  const row3CardClass = compact ? "h-[260px]" : "";
+
+  const handleExport = () => {
+    setToastVisible(true);
+    window.setTimeout(() => setToastVisible(false), 2200);
+  };
+
+  return (
+    <main className={`${compact ? "min-h-screen overflow-auto" : "h-screen overflow-hidden"} bg-[#f0f2f5] font-sans antialiased`}>
+      <div
+        className={stageClass}
+        style={compact ? undefined : { transform: `translate(-50%, -50%) scale(${scale})` }}
+      >
+        <div className="flex h-8 shrink-0 items-center justify-end">
+          <button
+            type="button"
+            onClick={handleExport}
+            className="inline-flex items-center gap-[7px] rounded-md border-0 bg-[#16a34a] px-3.5 py-[7px] text-[12px] font-semibold text-white shadow-[0_1px_2px_rgba(16,24,40,0.15)] transition-colors hover:bg-[#128a3e] focus:outline-none focus:ring-2 focus:ring-[#16a34a]/30"
+          >
+            <DownloadIcon />
+            Export Report
+          </button>
+        </div>
+
+        <section className={row1Class}>
+          <div className={`${CARD} ${compact ? "min-h-[130px]" : ""}`}>
+            <MetricHeader icon={<BoltIcon className="h-[22px] w-[22px] text-[#2478e4]" />} title="Total Energy Consumption" />
+            <div className="mt-2 whitespace-nowrap text-[19px] font-bold text-[#22314e]">
+              1,245,680 <small className="text-[10px] font-semibold text-[#4a5568]">kWh</small>
+            </div>
+            <div className="mt-auto flex items-end justify-between gap-1.5">
+              <span className="truncate text-[10px] text-[#8a94a6]">Target: 1,350,000 kWh</span>
+              <span className="shrink-0 text-right text-[10.5px]"><Delta>▼ 7.73%</Delta><span className="mt-px block text-[9px] text-[#8a94a6]">vs Target</span></span>
+            </div>
+          </div>
+
+          <div className={`${CARD} ${compact ? "min-h-[130px]" : ""}`}>
+            <MetricHeader icon={<TargetIcon />} title="Energy Target" />
+            <div className="mt-2 whitespace-nowrap text-[19px] font-bold text-[#22314e]">
+              1,350,000 <small className="text-[10px] font-semibold text-[#4a5568]">kWh</small>
+            </div>
+            <div className="mt-auto flex items-center gap-1.5 text-[10px] text-[#8a94a6]"><CalendarIcon />Monthly Target</div>
+          </div>
+
+          <div className={`${CARD} ${compact ? "min-h-[130px]" : ""}`}>
+            <MetricHeader centered title="Target Achievement" />
+            <div className="flex min-h-0 flex-1 items-center justify-center gap-3">
+              <AchievementRing />
+              <span className="text-[9.5px] leading-[1.5] text-[#8a94a6]">Achieved<br />vs Target</span>
+            </div>
+          </div>
+
+          <div className={`${CARD} ${compact ? "min-h-[130px]" : ""}`}>
+            <MetricHeader icon={<CostIcon className="h-[22px] w-[22px] text-[#9c27b0]" />} title="Energy Cost" />
+            <div className="mt-2 whitespace-nowrap text-[19px] font-bold text-[#22314e]">PKR 24.68 M</div>
+            <div className="mt-auto flex items-end justify-between gap-1.5">
+              <span className="truncate text-[10px] text-[#8a94a6]">Target: PKR 28.00 M</span>
+              <span className="shrink-0 text-right text-[10.5px]"><Delta>▼ 11.86%</Delta><span className="mt-px block text-[9px] text-[#8a94a6]">vs Target</span></span>
+            </div>
+          </div>
+
+          <div className={`${CARD} ${compact ? "min-h-[130px]" : ""}`}>
+            <MetricHeader icon={<GaugeIcon />} title="Specific Energy (SEC)" />
+            <div className="mt-2 whitespace-nowrap text-[19px] font-bold text-[#22314e]">0.145 <small className="text-[10px] font-semibold text-[#4a5568]">kWh/kg</small></div>
+            <div className="mt-auto flex items-end justify-between gap-1.5">
+              <span className="truncate text-[10px] text-[#8a94a6]">Target: 0.160 kWh/kg</span>
+              <span className="shrink-0 text-right text-[10.5px]"><Delta>▼ 9.38%</Delta><span className="mt-px block text-[9px] text-[#8a94a6]">vs Target</span></span>
+            </div>
+          </div>
+
+          <div className={`${CARD} ${compact ? "min-h-[130px]" : ""}`}>
+            <MetricHeader icon={<CloudIcon className="h-[22px] w-[22px] text-[#1a9e4b]" />} title="CO₂ Emissions" />
+            <div className="mt-2 whitespace-nowrap text-[19px] font-bold text-[#22314e]">892.45 <small className="text-[10px] font-semibold text-[#4a5568]">tCO₂</small></div>
+            <div className="mt-auto flex items-end justify-between gap-1.5">
+              <span className="truncate text-[10px] text-[#8a94a6]">Target: 1,050 tCO₂</span>
+              <span className="shrink-0 text-right text-[10.5px]"><Delta>▼ 15.02%</Delta><span className="mt-px block text-[9px] text-[#8a94a6]">vs Target</span></span>
+            </div>
+          </div>
+        </section>
+
+        <section className={row2Class}>
+          <div className={`${CARD} ${chartCardClass}`}>
+            <PanelHeader
+              title="Energy Consumption vs Target"
+              right={<SelectControl value={barMode} options={["Daily", "Weekly", "Monthly"]} onChange={setBarMode} />}
+            />
+            <Legend dashed />
+            <div className="min-h-0 flex-1">
+              <ConsumptionChart mode={barMode} />
+            </div>
+          </div>
+
+          <div className={`${CARD} ${chartCardClass}`}>
+            <PanelHeader
+              title="Cumulative Energy (MTD)"
+              right={<SelectControl value={cumulativeMode} options={["MTD", "Last Month"]} onChange={setCumulativeMode} />}
+            />
+            <Legend
+              dashed
+              items={[
+                { label: "Actual Cumulative (kWh)", color: COLORS.blue },
+                { label: "Target Cumulative (kWh)", color: COLORS.green },
+              ]}
+            />
+            <div className="flex min-h-0 flex-1 gap-3">
+              <div className="min-w-0 flex-1"><CumulativeChart mode={cumulativeMode} /></div>
+              <div className="flex w-[150px] shrink-0 flex-col justify-between rounded-lg border border-[#e6e9ef] p-2.5">
+                <div><div className="mb-0.5 text-[9.5px] text-[#8a94a6]">Actual (MTD)</div><div className="text-[11.5px] font-bold text-[#2478e4]">1,245,680 kWh</div></div>
+                <div><div className="mb-0.5 text-[9.5px] text-[#8a94a6]">Target (MTD)</div><div className="text-[11.5px] font-bold text-[#16a34a]">1,350,000 kWh</div></div>
+                <div><div className="mb-0.5 text-[9.5px] text-[#8a94a6]">Variance</div><div className="text-[11.5px] font-bold text-[#16a34a]">104,320 kWh</div></div>
+                <div><div className="mb-0.5 text-[9.5px] text-[#8a94a6]">Achievement</div><div className="text-[11.5px] font-bold text-[#2478e4]">92.27%</div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className={row3Class}>
+          <div className={`${CARD} ${row3CardClass}`}>
+            <PanelHeader title="Energy by Source (MTD)" />
+            <div className="flex min-h-0 flex-1 items-center gap-3">
+              <SourceDonut />
+              <SourceLegend />
+            </div>
+            <div className="mt-1.5 shrink-0 text-center text-[10.5px] font-bold text-[#22314e]">Total: 1,245,680 kWh</div>
+          </div>
+
+          <div className={`${CARD} ${row3CardClass}`}>
+            <PanelHeader title="Energy by Area (MTD)" unit="kWh" />
+            <div className="min-h-0 flex-1"><AreaChartByArea /></div>
+          </div>
+
+          <div className={`${CARD} ${row3CardClass}`}>
+            <PanelHeader title="Target Achievement by Area" />
+            <AchievementTable />
+          </div>
+        </section>
+
+        <section className={`${CARD} min-h-0 flex-1 ${compact ? "min-h-[250px]" : ""}`}>
+          <div className="mb-2.5 shrink-0 text-[13px] font-bold text-[#22314e]">Other Key Energy KPIs (MTD)</div>
+          <div className={compact ? "grid flex-1 grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-[10px]" : "grid min-h-0 flex-1 grid-cols-6 gap-[10px]"}>
+            <MetricCard icon={<PeakDemandIcon />} title="Peak Demand" value="1,850" unit="kW" target="Target: 2,000 kW" delta="▼ 7.50%" />
+            <MetricCard icon={<GaugeIcon className="h-5 w-5" color="#e5484d" />} title="Load Factor" value="68.45%" target="Target: 70.00%" delta="▼ 2.21%" tone="bad" />
+            <MetricCard icon={<PowerFactorIcon />} title="Power Factor (Avg.)" value="0.96" target="Target: 0.95" delta="▲ 1.05%" />
+            <MetricCard icon={<EnergyIntensityIcon />} title="Energy Intensity" value="0.145" unit="kWh/kg" target="Target: 0.160 kWh/kg" delta="▼ 9.38%" />
+            <MetricCard icon={<CostIcon className="h-5 w-5 text-[#9c27b0]" />} title="Energy Cost per Unit" value="PKR 19.82" unit="/kWh" target="Target: PKR 22.00 /kWh" delta="▼ 9.91%" />
+            <MetricCard icon={<LeafIcon />} title="CO₂ Intensity" value="0.104" unit="tCO₂ /kWh" target="Target: 0.120 tCO₂/kWh" delta="▼ 13.33%" />
+          </div>
+        </section>
+      </div>
+
+      <div className={`pointer-events-none fixed left-1/2 top-3 z-50 -translate-x-1/2 rounded-md bg-[#22314e] px-4 py-[9px] text-[12px] font-semibold text-white shadow-lg transition-opacity duration-200 ${toastVisible ? "opacity-100" : "opacity-0"}`}>
+        Report export started…
+      </div>
+    </main>
   );
 }
 
