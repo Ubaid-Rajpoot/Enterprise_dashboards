@@ -249,7 +249,7 @@ function SelectControl({ value, options, onChange }) {
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full appearance-none rounded-md border border-[#dfe4ee] bg-white py-[5px] pl-[10px] pr-7 text-[11px] font-medium text-[#22314e] outline-none focus:border-[#2478e4] focus:ring-1 focus:ring-[#2478e4]/20"
+        className="w-full appearance-none rounded-md border border-[#dfe4ee] bg-white py-[5px] pl-[10px] pr-7 text-[11px] font-medium text-[#22314e] outline-none focus:outline-none focus:border-[#dfe4ee] focus:ring-0 focus-visible:border-[#2478e4] focus-visible:ring-1 focus-visible:ring-[#2478e4]/20"
       >
         {options.map((option) => (
           <option key={option}>{option}</option>
@@ -581,24 +581,24 @@ function ProgressBar({ value, color }) {
 
 function AchievementTable() {
   return (
-    <div className="min-h-0 flex-1 overflow-x-auto">
-      <table className="w-full border-collapse text-[10.5px] text-[#22314e]">
+    <div className="min-h-0 flex-1 overflow-hidden">
+      <table className="w-full border-collapse text-[10px] leading-tight text-[#22314e]">
         <thead>
           <tr>
-            <th className="bg-[#f5f7fa] px-2 py-[7px] text-left text-[10px] font-semibold text-[#61708b]">Area</th>
-            <th className="bg-[#f5f7fa] px-2 py-[7px] text-right text-[10px] font-semibold text-[#61708b]">Actual (kWh)</th>
-            <th className="bg-[#f5f7fa] px-2 py-[7px] text-right text-[10px] font-semibold text-[#61708b]">Target (kWh)</th>
-            <th className="bg-[#f5f7fa] px-2 py-[7px] text-left text-[10px] font-semibold text-[#61708b]">Achievement</th>
+            <th className="bg-[#f5f7fa] px-2 py-[5px] text-left text-[9.5px] font-semibold text-[#61708b]">Area</th>
+            <th className="bg-[#f5f7fa] px-2 py-[5px] text-right text-[9.5px] font-semibold text-[#61708b]">Actual (kWh)</th>
+            <th className="bg-[#f5f7fa] px-2 py-[5px] text-right text-[9.5px] font-semibold text-[#61708b]">Target (kWh)</th>
+            <th className="bg-[#f5f7fa] px-2 py-[5px] text-left text-[9.5px] font-semibold text-[#61708b]">Achievement</th>
           </tr>
         </thead>
         <tbody>
           {AREA_ACHIEVEMENT.map((row) => (
             <tr key={row.area}>
-              <td className="whitespace-nowrap border-b border-[#eef1f6] px-2 py-[7px] font-medium">{row.area}</td>
-              <td className="whitespace-nowrap border-b border-[#eef1f6] px-2 py-[7px] text-right font-medium">{row.actual}</td>
-              <td className="whitespace-nowrap border-b border-[#eef1f6] px-2 py-[7px] text-right font-medium">{row.target}</td>
-              <td className="border-b border-[#eef1f6] px-2 py-[7px]">
-                <div className="flex items-center gap-2">
+              <td className="whitespace-nowrap border-b border-[#eef1f6] px-2 py-[5px] font-medium">{row.area}</td>
+              <td className="whitespace-nowrap border-b border-[#eef1f6] px-2 py-[5px] text-right font-medium">{row.actual}</td>
+              <td className="whitespace-nowrap border-b border-[#eef1f6] px-2 py-[5px] text-right font-medium">{row.target}</td>
+              <td className="border-b border-[#eef1f6] px-2 py-[5px]">
+                <div className="flex items-center gap-1.5">
                   <span className="w-12 font-semibold">{row.achievement.toFixed(2)}%</span>
                   <ProgressBar value={row.achievement} color={row.achievement < 80 ? COLORS.orange : COLORS.green} />
                 </div>
@@ -606,10 +606,10 @@ function AchievementTable() {
             </tr>
           ))}
           <tr>
-            <td className="border-t border-[#e2e7ef] px-2 py-[7px] font-bold">Total</td>
-            <td className="border-t border-[#e2e7ef] px-2 py-[7px] text-right font-bold">1,245,680</td>
-            <td className="border-t border-[#e2e7ef] px-2 py-[7px] text-right font-bold">1,350,000</td>
-            <td className="border-t border-[#e2e7ef] px-2 py-[7px] font-bold">92.27%</td>
+            <td className="border-t border-[#e2e7ef] px-2 py-[5px] font-bold">Total</td>
+            <td className="border-t border-[#e2e7ef] px-2 py-[5px] text-right font-bold">1,245,680</td>
+            <td className="border-t border-[#e2e7ef] px-2 py-[5px] text-right font-bold">1,350,000</td>
+            <td className="border-t border-[#e2e7ef] px-2 py-[5px] font-bold">92.27%</td>
           </tr>
         </tbody>
       </table>
@@ -634,14 +634,13 @@ function MetricCard({ icon, title, value, unit, target, delta, tone = "good" }) 
 
 function useStageLayout() {
   const readLayout = () => {
-    if (typeof window === "undefined") return { compact: false, scale: 1 };
+    if (typeof window === "undefined") return { compact: false, verticalScale: 1 };
     const compact = window.innerWidth < 1100;
     return {
       compact,
-      scale: compact ? 1 : Math.min(window.innerWidth / 1275, window.innerHeight / 936),
+      verticalScale: compact ? 1 : Math.min(1, window.innerHeight / 936),
     };
   };
-
   const [layout, setLayout] = useState(readLayout);
 
   useEffect(() => {
@@ -655,7 +654,7 @@ function useStageLayout() {
 }
 
 function App() {
-  const { compact, scale } = useStageLayout();
+  const { compact, verticalScale } = useStageLayout();
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -669,8 +668,8 @@ function App() {
   const [toastVisible, setToastVisible] = useState(false);
 
   const stageClass = compact
-    ? "mx-auto flex min-h-screen w-full max-w-[1275px] flex-col gap-[10px] bg-[#f0f2f5] p-2"
-    : "fixed left-1/2 top-1/2 flex h-[936px] w-[1275px] flex-col gap-[10px] bg-[#f0f2f5] p-2";
+    ? "mx-auto flex min-h-screen w-full flex-col gap-[10px] bg-[#f0f2f5] p-2"
+    : "flex h-[936px] w-full flex-col gap-[10px] bg-[#f0f2f5] p-2";
   const row1Class = compact
     ? "grid shrink-0 grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-[10px]"
     : "grid h-[140px] shrink-0 grid-cols-6 gap-[10px]";
@@ -689,16 +688,16 @@ function App() {
   };
 
   return (
-    <main className={`${compact ? "min-h-screen overflow-auto" : "h-screen overflow-hidden"} bg-[#f0f2f5] font-sans antialiased`}>
+    <main className={`${compact ? "min-h-screen overflow-auto" : "h-screen overflow-hidden"} bg-[#f0f2f5] font-sans antialiased [&_.recharts-wrapper:focus]:outline-none [&_.recharts-surface:focus]:outline-none [&_.recharts-wrapper_*:focus]:outline-none`}>
       <div
         className={stageClass}
-        style={compact ? undefined : { transform: `translate(-50%, -50%) scale(${scale})` }}
+        style={compact ? undefined : { transform: `scaleY(${verticalScale})`, transformOrigin: "top center" }}
       >
         <div className="flex h-8 shrink-0 items-center justify-end">
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-[7px] rounded-md border-0 bg-[#16a34a] px-3.5 py-[7px] text-[12px] font-semibold text-white shadow-[0_1px_2px_rgba(16,24,40,0.15)] transition-colors hover:bg-[#128a3e] focus:outline-none focus:ring-2 focus:ring-[#16a34a]/30"
+            className="inline-flex items-center gap-[7px] rounded-md border-0 bg-[#16a34a] px-3.5 py-[7px] text-[12px] font-semibold text-white shadow-[0_1px_2px_rgba(16,24,40,0.15)] transition-colors hover:bg-[#128a3e] focus:outline-none focus:ring-0 focus-visible:ring-2 focus-visible:ring-[#16a34a]/30"
           >
             <DownloadIcon />
             Export Report
